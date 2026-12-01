@@ -15504,6 +15504,7 @@ function openDP(id) {
 
 function closeDP() {
   _dpId = null;
+  { const _b = document.getElementById('dp-body'); if (_b) _b.dataset.oid = ''; }   // reopening starts at the top
   document.getElementById('dp').classList.remove('on');
   document.getElementById('dp-ov').classList.remove('on');
   // Opened from the Business report → closing the order goes back to that report, unless
@@ -15594,6 +15595,27 @@ function _fmt(amount, currency) {
 }
 
 let _dpLastOrder = null;
+// The panel body is rebuilt whenever the open order changes (Shopify details arriving, another
+// device's edit, a photo or payment saved here). For the SAME order keep the reader's place:
+// scroll position and open folds; photos that load late must not pull the panel up either.
+// Another order starts at the top.
+let _dpTouchedAt = 0;
+function _dpSetBody(html, oid){
+  const b = document.getElementById('dp-body'); if (!b) return;
+  if (!b._dpWatch){ b._dpWatch = true; ['wheel','touchstart','keydown','mousedown'].forEach(ev => b.addEventListener(ev, () => { _dpTouchedAt = Date.now(); }, { passive:true })); }
+  const same = !!oid && b.dataset.oid === oid;
+  const top = same ? b.scrollTop : 0;
+  const key = d => { const s = d.querySelector('summary'); return s ? String(s.firstChild && s.firstChild.textContent || '').trim() : ''; };
+  const open = same ? new Set([...b.querySelectorAll('details')].filter(d => d.open).map(key)) : null;
+  b.innerHTML = html; b.dataset.oid = oid;
+  if (open && open.size) b.querySelectorAll('details').forEach(d => { if (open.has(key(d))) d.open = true; });
+  b.scrollTop = top;
+  if (!same || !top) return;
+  const t0 = Date.now();
+  const hold = () => { if (b.dataset.oid !== oid || _dpTouchedAt > t0 || Date.now() - t0 > 2500) return; if (Math.abs(b.scrollTop - top) > 2) b.scrollTop = top; };
+  b.querySelectorAll('img').forEach(im => { if (!im.complete) im.addEventListener('load', hold, { once:true }); });
+  requestAnimationFrame(hold); setTimeout(hold, 300);
+}
 // A render error must never strand the panel on "Loading…" — show it and log it.
 function _renderDP(order, localOrder){
   try{ _renderDPInner(order, localOrder); }
@@ -15927,7 +15949,7 @@ function _renderDPInner(order, localOrder) {
   }
   if (localOrder) html += '<details class="dp-fold"><summary>Timeline<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></summary><div class="dp-fold-in">'+_orderTimeline(localOrder)+'</div></details>';
 
-  document.getElementById('dp-body').innerHTML = html;
+  _dpSetBody(html, String(localOrder ? localOrder.id : (order && order.id) || ''));
 
   // ── Action bar: one primary status button + a ⋯ overflow menu ──
   // Rendered into the pinned footer (not the scrolling body) so it's always visible.
