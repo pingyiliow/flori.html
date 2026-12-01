@@ -1503,6 +1503,9 @@ body.role-driver .dgrp-go{background:var(--color-accent);color:var(--color-accen
 .dstop-main{flex:1;min-width:0;display:grid;grid-template-columns:136px minmax(0,1fr);gap:16px}
 .dstop-when{font-size:13px;color:var(--color-ink-2);padding-top:4px;line-height:1.35}
 .dstop-area{margin-top:4px;font-size:13.5px;color:var(--c-muted)}
+.dstop-done{margin-top:4px;font-size:13.5px;color:var(--color-ink-2)}
+.dstop-done .l{color:var(--c-muted)}
+.dstop-done b{font-weight:500;color:var(--c-ink)}
 .dstop-th{width:44px;height:44px;flex:none;object-fit:cover;outline:1px solid color-mix(in oklab,var(--color-ink) 8%,transparent);outline-offset:-1px}
 .dstop.isdone .orw-cust{font-weight:500;color:var(--color-ink-2)}
 .dstop-assign{flex:0 0 200px;height:36px;padding:0 8px;border:1px solid var(--c-border);background:var(--c-surface);font:inherit;font-size:13px;color:var(--c-ink);border-radius:0}
