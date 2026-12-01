@@ -12252,9 +12252,31 @@ function toggleCakeCollected(id){
   if(_dpId===o.id && typeof _renderDP==='function') _renderDP(_dpLastOrder||localToDPOrder(o), o);
   toast(o.cake.collected?(LANG==='zh'?'✓ 蛋糕已取':'✓ Cake collected'):(LANG==='zh'?'已取消':'Undone'));
 }
+// The Delivery list is rebuilt on every change (opening/closing a delivery, live updates):
+// remember which folds are open and where each scroller was, and put them back after.
+const _drvOpenGrp = new Set();
+let _drvPlace = null;   // { iso, list, outer:[[el, top]] } — the list's place, kept while a delivery is open
+let _drvDrawerTop = null;   // { id, top } — the open delivery's own scroll
+function _drvSavePlace(pc){
+  const list = pc.querySelector('.drv-console-list');
+  if (!list) return;   // the list isn't showing (a delivery or a route is open full page): keep the last place
+  pc.querySelectorAll('details[data-k]').forEach(d => { if (d.open) _drvOpenGrp.add(d.dataset.k); else _drvOpenGrp.delete(d.dataset.k); });
+  const outer = []; for (let el = pc; el; el = el.parentElement) if (el.scrollTop > 0) outer.push([el, el.scrollTop]);
+  const se = document.scrollingElement; if (se && se.scrollTop > 0 && !outer.some(x => x[0] === se)) outer.push([se, se.scrollTop]);
+  _drvPlace = { iso: _drvDateISO(), list: list.scrollTop, outer };
+  const dr = pc.querySelector('.drv-drawer'); _drvDrawerTop = (dr && _drvDetail) ? { id: _drvDetail, top: dr.scrollTop } : null;
+}
+function _drvRestorePlace(pc, iso){
+  const p = _drvPlace; if (!p || p.iso !== iso) return;
+  const list = pc.querySelector('.drv-console-list'); if (list && p.list) list.scrollTop = p.list;
+  p.outer.forEach(([el, top]) => { if (el.isConnected) el.scrollTop = top; });
+  const dr = pc.querySelector('.drv-drawer'); if (dr && _drvDrawerTop && _drvDrawerTop.id === _drvDetail) dr.scrollTop = _drvDrawerTop.top;
+}
+const _drvFoldOpen = k => (_drvOpenGrp.has(k) ? ' open' : '');
 function renderDriver(){
   const pc = document.getElementById('driver-pc'); if (!pc) return;
   if (_dragEl) return;   // never rebuild the DOM under an in-progress drag
+  _drvSavePlace(pc);
   _loadRecipDraft();
   _loadRouteOrigin();
   _gpsEnsure();
@@ -12338,14 +12360,14 @@ function renderDriver(){
   const routeBlocks = routes.length
     ? activeRoutes.map(rt => _drvRouteBlock(rt)).join('')
       + doneRoutes.map(rt => { const s=_drvStopsForRoute(rt.id).slice().sort(bySeq);
-          return '<details class="dgrp-done">'
+          return '<details class="dgrp-done" data-k="rt:'+esc2(rt.id)+'"'+_drvFoldOpen('rt:'+rt.id)+'>'
             + '<summary><span class="dgrp-sw" style="background:'+_routeColor(rt.id)+'"></span>'+esc2(rt.name)+(rt.driver?', '+esc2(rt.driver):'')+'<span class="num">'+s.length+' of '+s.length+'</span></summary>'
             + (s.length?s.map(o=>_drvRow(o)).join(''):'')
           + '</details>'; }).join('')
     : '<div class="dgrp-empty">'+(isAdmin?'No routes yet.':'No deliveries assigned to you yet.')+'</div>';
   const doneUnrouted = isAdmin ? stops.filter(o => !o.routeId && o.fulfilled).sort(_byTime) : [];   // delivered: earliest → latest time
   const deliveredBlock = doneUnrouted.length
-    ? '<details class="dgrp-done"><summary>Delivered, no route<span class="num">'+doneUnrouted.length+'</span></summary>'+doneUnrouted.map(o => _drvRow(o, { end: (isAdmin && routes.length) ? '<select class="dstop-assign" aria-label="Add to route" onclick="event.stopPropagation()" onchange="assignStopToRoute(\''+o.id+'\', this.value)"><option value="">Add to route</option>'
+    ? '<details class="dgrp-done" data-k="done-unrouted"'+_drvFoldOpen('done-unrouted')+'><summary>Delivered, no route<span class="num">'+doneUnrouted.length+'</span></summary>'+doneUnrouted.map(o => _drvRow(o, { end: (isAdmin && routes.length) ? '<select class="dstop-assign" aria-label="Add to route" onclick="event.stopPropagation()" onchange="assignStopToRoute(\''+o.id+'\', this.value)"><option value="">Add to route</option>'
         + routes.map(r => '<option value="'+r.id+'">'+esc2(r.name)+(r.driver?', '+esc2(r.driver):'')+'</option>').join('') + '</select>' : '' })).join('')+'</details>'
     : '';
   // Admin-only: today's orders booked with Lalamove, each with a Manage button (status,
@@ -12381,7 +12403,8 @@ function renderDriver(){
     const mapBlock = _drvMapOpen ? '<div id="drv-map" class="dlv-map m"></div>'+mapWarn+legend : '';
     html = head + mapBlock + tally() + '<div class="drv-console-list">'+listBody+'</div>';
   }
-  pc.innerHTML = html;  if (document.getElementById('drv-map')){
+  pc.innerHTML = html;  _drvRestorePlace(pc, iso);
+  if (document.getElementById('drv-map')){
     _drvMapInit(stops, routes, _globalOrigin ? [_globalOrigin.lat, _globalOrigin.lng] : SHOP_LATLNG);
     _geoBackfill(stops);
   }
