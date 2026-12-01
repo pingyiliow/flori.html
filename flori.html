@@ -2417,6 +2417,7 @@ async function syncOrders() {
         // fields, so fetching the entire table here was pure wasted egress. Chunk the
         // id list to keep each request small.
         const freshIdList = shopify.map(o => o.id);
+        const _freshSet = new Set(freshIdList.map(shopId));
         // Two-part clobber guard, delta-sized:
         //  (a) LEAN full read — scalar app-managed columns only (no line_items/photos jsonb) for
         //      EVERY fresh id. Cheap (~KBs), protects ticks/routes/designer on every row, and an
@@ -2455,7 +2456,7 @@ async function syncOrders() {
         const _heal = [];   // DB rows that LOST their line items (a degraded cache once wrote []) — re-save full rows from the fresh Shopify data
         ORDERS.forEach(o => {
           const r = byRemote[shopId(o.id)] || byLean[shopId(o.id)];
-          if (!r) return;   // new order not yet in DB → keep Shopify data
+          if (!r) { if (_freshSet.has(shopId(o.id))) o._inDb = false; return; }   // new order not yet in DB → keep Shopify data
           o._inDb = true;   // exists in the DB → the bulk save writes Shopify columns only
           if (('line_items' in r) && (!Array.isArray(r.line_items) || !r.line_items.length) && Array.isArray(o.lineItems) && o.lineItems.length) _heal.push(o);
           if (Array.isArray(r.line_items) && r.line_items.length) {
@@ -2526,7 +2527,7 @@ async function syncOrders() {
       if (!o.image) o.image = (o.lineItems.find(i => itemPhotos(i).length)||{}).image || null;
     });
     _dropSupersededManualOrders();   // clear manual-draft ghosts once the real Shopify order exists
-    if (_ovOk) saveOrders();
+    if (_ovOk) saveOrders(null, new Set(shopify.map(o => shopId(o.id))));   // only what this sync fetched
     else { console.warn('[sync] clobber guard incomplete — bulk save SKIPPED this round'); toast('⚠ Sync read failed — changes not written this round'); }
     rehydrateOrders();
     const now = new Date().toLocaleTimeString('en-MY',{hour:'2-digit',minute:'2-digit'});
@@ -2672,7 +2673,7 @@ async function saveOrderPatch(o, patch){
     _bcSend('orders', { ids:[shopId(o.id)] });
   }catch(e){ toast('⚠ Save failed'); console.warn('saveOrderPatch', e&&e.message); }
 }
-function saveOrders(changed) {
+function saveOrders(changed, onlyIds) {
   const clean = ORDERS.map(o => ({...o, dateObj:undefined}));
   // localStorage is a best-effort offline cache. A QuotaExceededError here (old
   // base64 photos bloat it) must NEVER block the Supabase write below — that's
@@ -2697,10 +2698,14 @@ function saveOrders(changed) {
       // Rows already IN the DB get the Shopify-only column subset: the bulk sync can
       // refresh totals/dates/status but can never overwrite app-managed state (ticks,
       // item photos, routes, cake, stamps) — only explicit user saves write those.
+      // ONLY the orders the sync just fetched from Shopify (onlyIds). Every other order in
+      // memory may be a days-old cached copy (no route yet, unticked…): writing it back is what
+      // wiped last month's routes. No onlyIds → nothing to write (cache refresh only).
       rows = [];
-      ORDERS.forEach(o => {
-        const k = shopId(o.id), full = _orderRow(o), h = _rowHash(full);
-        if (_rowHashes[k] !== h) { rows.push(o._inDb ? _orderRowShopify(o) : full); _rowHashes[k] = h; }
+      if (onlyIds) ORDERS.forEach(o => {
+        const k = shopId(o.id); if (!onlyIds.has(k)) return;
+        const full = _orderRow(o), h = _rowHash(full);
+        if (_rowHashes[k] !== h) { rows.push(o._inDb ? _orderRowShopify(o) : full); _rowHashes[k] = h; if (!o._inDb) o._inDb = true; }
       });
     }
     if (rows.length) sbUpsert('orders', rows).then(ok => { if (ok && changed) _bcSend('orders', { ids: rows.map(r => shopId(r.id)) }); }).catch(console.error);
