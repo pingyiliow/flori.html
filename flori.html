@@ -2228,7 +2228,14 @@ async function importOrderByName(rawName){
     if (idx !== -1) ORDERS[idx] = _applyShopifyToExisting(ORDERS[idx], mapped);  // refresh, keep app-managed data
     else ORDERS.push(mapped);
     rehydrateOrders();
-    saveOrders(mapped);   // single-row upsert → persists to Supabase + localStorage
+    // Save the MERGED order (not the raw Shopify copy, which has no route/ticks/photos).
+    const _imp = ORDERS.find(o => shopId(o.id) === mapped.id) || mapped;
+    if (idx === -1 && hasSB()){
+      // Not in this device's memory but may already be in the DB: then refresh Shopify columns only.
+      try { const { data } = await sb.from('orders').select('id').eq('id', String(_imp.id)); if (data && data.length) _imp._inDb = true; } catch(_){}
+    }
+    if (_imp._inDb && idx === -1) { if (hasSB()) sbUpsert('orders', [_orderRowShopify(_imp)]); }
+    else saveOrders(_imp);   // single-row upsert → persists to Supabase + localStorage
     renderAll();
     toast('✓ Imported '+(node.name||('#'+name)));
   } catch(e) {
@@ -2272,7 +2279,7 @@ async function importOrdersSince(fromISO){
         const idx = ORDERS.findIndex(o => shopId(o.id) === mapped.id);
         let row;
         if (idx !== -1) { ORDERS[idx] = _applyShopifyToExisting(ORDERS[idx], mapped); row = ORDERS[idx]; }
-        else { ORDERS.push(mapped); row = mapped; }
+        else { mapped._impNew = true; ORDERS.push(mapped); row = mapped; }
         pageRows.push(row);
         total++;
       });
@@ -2280,7 +2287,19 @@ async function importOrdersSince(fromISO){
       // (thousands of orders) survives a closed tab or a rate-limit stop — progress
       // is banked, not lost. localStorage is written once at the end instead of every
       // page, since re-stringifying the whole growing list each page would thrash it.
-      if (hasSB() && pageRows.length) await sbUpsert('orders', pageRows.map(_orderRow));
+      // Orders this device didn't hold may still exist in the DB with routes, ticks, photos and
+      // delivery records: those get the Shopify columns only. Only truly new orders are written whole.
+      if (hasSB() && pageRows.length){
+        const _ids = pageRows.filter(r => r._impNew).map(r => String(r.id));
+        const _have = new Set();
+        for (let i = 0; i < _ids.length; i += 200){
+          const { data, error } = await sb.from('orders').select('id').in('id', _ids.slice(i, i + 200));
+          if (error) throw new Error('import check failed: ' + error.message);
+          (data || []).forEach(r => _have.add(String(r.id)));
+        }
+        await sbUpsert('orders', pageRows.map(r => (!r._impNew || _have.has(String(r.id))) ? (r._impNew ? _orderRowShopify(r) : _orderRow(r)) : _orderRow(r)));
+        pageRows.forEach(r => { delete r._impNew; });
+      }
       if (btn) btn.textContent = 'Imported '+total+'…';
       setPill('Importing year… '+total);
       if (!conn.pageInfo?.hasNextPage) break;
@@ -2616,6 +2635,17 @@ function _orderRow(o){
   // they're only written when actually present (driver just added them).
   if (!o.proofPhoto)  delete row.proof_photo;
   if (!o.proofPhotos) delete row.proof_photos;
+  // Route + delivery state is never cleared by a whole-row save: a device holding an old copy
+  // (loaded before the order joined a route, or before it was delivered) would otherwise write
+  // route_id:null and the order drops out of its route days later. Removing an order from a
+  // route goes through saveOrderPatch (assignStopToRoute / deleteRoute) only.
+  if (!o.routeId) { delete row.route_id; delete row.route_seq; }
+  else if (o.routeSeq == null) delete row.route_seq;
+  if (!o.otwAt)       delete row.otw_at;
+  if (!o.deliveredAt) delete row.delivered_at;
+  if (!o.deliveredBy) delete row.delivered_by;
+  if (o.deliveredLat == null) delete row.delivered_lat;
+  if (o.deliveredLng == null) delete row.delivered_lng;
   return row;
 }
 // saveOrders(changed?) — when a caller knows which order(s) changed, pass them so
@@ -14797,6 +14827,8 @@ function doRepeatOrder(){
                                                      // so without this every copy inherits the
                                                      // original's date instead of the picked one
       fulfilled:false, ready:false, orderNo:null, shopifyDraftId:null, createdAt:null,
+      routeId:null, routeSeq:null, otwAt:null, deliveredAt:null, deliveredBy:null, deliveredLat:null, deliveredLng:null,
+      proofPhoto:null, proofPhotos:null, fulfilledBy:null, fulfilledAt:null, readyBy:null, readyAt:null,
       lineItems:(o.lineItems||[]).map(li=>({ ...li, images:Array.isArray(li.images)?li.images.slice():li.images, ready:false }))
     };
     ORDERS.push(copy); made.push(copy);
