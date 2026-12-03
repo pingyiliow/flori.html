@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Page not found | Bamboo Green Florist</title>
+<script>
+  /* WhatsApp buttons can arrive URL-encoded (/order.html%3Ft%3D<token>). Decode and send the
+     customer to the right page on the shop's own domain. */
+  (function () {
+    try {
+      var p = decodeURIComponent(location.pathname);
+      var m = p.match(/^\/(order|invoice)(?:\.html)?\?(.+)$/i);
+      if (m) location.replace('https://bambooflorist.com.my/' + m[1].toLowerCase() + '?' + m[2]);
+    } catch (e) {}
+  })();
+</script>
+<style>
+  :root { --paper:#F6F3EB; --ink:#2A2622; --muted:#6E665D; }
+  html, body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  main { min-height:100vh; display:grid; place-items:center; text-align:center; padding:24px 16px; }
+  a { color:var(--ink); }
+  p { color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1 style="font:400 28px/1.2 Georgia, serif;margin:0 0 8px">Page not found</h1>
+    <p>Please check the link we sent, or <a href="https://wa.me/60124778120">WhatsApp us</a>.</p>
+  </div>
+</main>
+</body>
+</html>
