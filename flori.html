@@ -7546,14 +7546,20 @@ function _poRender(){
           + '<button type="button" class="po-tick" aria-label="' + (st === 'ok' ? 'All arrived, tap if short' : st === 'short' ? 'Short, tap to clear' : 'Tap when all arrived') + '" onclick="poTick(\'' + l.k + '\')">' + (st === 'short' ? _poDash : _poTick) + '</button></div>';
       }).join('') + '</div>';
   });
-  ov.innerHTML = '<div class="po-hd"><div class="po-top"><button type="button" class="po-back" onclick="poSaveClose()">Stock</button>'+'<button type="button" class="po-x" aria-label="Close" onclick="poSaveClose()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'+'</div>'
+  const full = '<div class="po-hd"><div class="po-top"><button type="button" class="po-back" onclick="poSaveClose()">Stock</button>'+'<button type="button" class="po-x" aria-label="Close" onclick="poSaveClose()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'+'</div>'
     + '<div class="po-ttl"><h2>' + esc(rec.name) + '</h2><span>' + lines.length + ' lines</span></div>'
     + '<div class="po-prog"><div class="po-bar"><i style="transform:scaleX(' + (lines.length ? done / lines.length : 0) + ')"></i></div><span class="num">' + done + ' / ' + lines.length + '</span></div>'
-    + '<input class="po-srch" type="search" placeholder="Search name or colour" aria-label="Search name or colour" value="' + esc(_po.q) + '" oninput="poSearch(this.value)">'
+    + '<input class="po-srch" type="search" placeholder="Search name or colour" aria-label="Search name or colour" value="' + esc(_po.q) + '" oninput="poSearch(this,event)" oncompositionend="poSearch(this)">'
     + '<div class="po-flt">' + [['all', 'All'], ['open', 'Not checked'], ['short', 'Short']].map(f => '<button type="button" class="' + (_po.f === f[0] ? 'on' : '') + '" onclick="poFilter(\'' + f[0] + '\')">' + f[1] + (f[0] === 'short' && shortN ? ' <span class="num">' + shortN + '</span>' : '') + '</button>').join('') + '</div></div>'
     + '<div class="po-list">' + (html || '<div class="po-empty">Nothing here</div>') + '</div>'
     + '<div class="po-ft"><p><span>Received so far <span id="po-save" class="po-save"></span></span><span class="num">' + got.toLocaleString('en-MY') + ' pcs, RM ' + Math.round(val).toLocaleString('en-MY') + '</span></p>'
     + '<div class="po-btns"><button type="button" class="po-cta ghost" onclick="poSaveClose()">Save and close</button><button type="button" class="po-cta" onclick="poAddToStock()">Add to stock</button></div></div>';
+  // The search box (and the title) stay as they are once shown: re-drawing the box while
+  // someone types would break Chinese input. Only the changing parts are replaced.
+  if (ov.querySelector('.po-srch')){
+    const tmp = document.createElement('div'); tmp.innerHTML = full;
+    ['.po-prog', '.po-flt', '.po-list', '.po-ft'].forEach(sel => { const a = ov.querySelector(sel), b = tmp.querySelector(sel); if (a && b) a.replaceWith(b); });
+  } else ov.innerHTML = full;
   const nl = ov.querySelector('.po-list'); if (nl) nl.scrollTop = top;
   _poStatus();
 }
@@ -7563,7 +7569,12 @@ async function poSaveClose(){
   _poClose();
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('po-ov') && !document.querySelector('.modal.on')) poSaveClose(); });
-function poSearch(v){ _po.q = v; const pos = document.activeElement && document.activeElement.selectionStart; _poRender(); const s = document.querySelector('.po-srch'); if (s){ s.focus(); try{ s.setSelectionRange(pos, pos); }catch(_){} } }
+function poSearch(el, e){
+  if (e && (e.isComposing || e.inputType === 'insertCompositionText')) return;   // still choosing a Chinese character
+  if (!_po || _po.q === el.value) return;
+  _po.q = el.value; const l = document.querySelector('#po-ov .po-list'); if (l) l.scrollTop = 0;
+  _poRender();
+}
 function poFilter(f){ _po.f = f; _poRender(); }
 // Tap: nothing → all arrived → short (one less) → nothing.
 function poTick(k){
