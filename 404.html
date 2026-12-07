@@ -10,9 +10,10 @@
      customer to the right page on the shop's own domain. */
   (function () {
     try {
-      var p = decodeURIComponent(location.pathname);
-      var m = p.match(/^\/(order|invoice)(?:\.html)?\?(.+)$/i);
-      if (m) location.replace('https://bambooflorist.com.my/' + m[1].toLowerCase() + '?' + m[2]);
+      var p = decodeURIComponent(location.pathname).replace(/\{\{\d+\}\}/g, '').replace(/\/{2,}/g, '/');
+      var m = p.match(/^\/(order|invoice)(?:\.html)?(?:\?(.+))?$/i);
+      var q = m && (m[2] ? '?' + m[2] : location.search);
+      if (m && q) location.replace('https://bambooflorist.com.my/' + m[1].toLowerCase() + q);
     } catch (e) {}
   })();
 </script>
