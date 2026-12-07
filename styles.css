@@ -1806,3 +1806,7 @@ a.drvd-btn{text-decoration:none}
 /* Receiving screen on phones (installed app): clear the status bar / notch and the home bar */
 .po-hd{padding-top:calc(14px + env(safe-area-inset-top, 0px))}
 .po-ft{padding-bottom:calc(14px + env(safe-area-inset-bottom, 0px))}
+
+.po-num{width:56px;height:42px;border:0;background:transparent;text-align:center;font-size:16px;color:var(--color-ink);padding:0}
+.po-num:focus-visible{outline:2px solid var(--color-accent);outline-offset:-2px}
+.po-srch{font-size:16px}

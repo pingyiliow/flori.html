@@ -7541,7 +7541,7 @@ function _poRender(){
       + vis.map(l => {
         const st = _poState(l), g = (_po.checks[l.k] || {}).got;
         return '<div class="po-row ' + st + '"><span class="po-c">' + esc(l.col || '-') + '</span>'
-          + (st === 'short' ? '<span class="po-st"><button type="button" aria-label="One less" onclick="poStep(\'' + l.k + '\',-1)">−</button><span class="num">' + g + '</span><button type="button" aria-label="One more" onclick="poStep(\'' + l.k + '\',1)">+</button></span><span class="po-q num">of ' + l.qty + '</span>'
+          + (st === 'short' ? '<span class="po-st"><button type="button" aria-label="One less" onclick="poStep(\'' + l.k + '\',-1)">−</button><input class="po-num num" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Received" value="' + g + '" onfocus="this.select()" onchange="poSetNum(\'' + l.k + '\',this.value)" onblur="_poNumBlur()" onkeydown="if(event.key===\'Enter\')this.blur()"><button type="button" aria-label="One more" onclick="poStep(\'' + l.k + '\',1)">+</button></span><span class="po-q num">of ' + l.qty + '</span>'
             : '<span class="po-q num">' + (st === 'ok' ? g + ' / ' + l.qty : l.qty) + '</span>')
           + '<button type="button" class="po-tick" aria-label="' + (st === 'ok' ? 'All arrived, tap if short' : st === 'short' ? 'Short, tap to clear' : 'Tap when all arrived') + '" onclick="poTick(\'' + l.k + '\')">' + (st === 'short' ? _poDash : _poTick) + '</button></div>';
       }).join('') + '</div>';
@@ -7558,7 +7558,10 @@ function _poRender(){
   // someone types would break Chinese input. Only the changing parts are replaced.
   if (ov.querySelector('.po-srch')){
     const tmp = document.createElement('div'); tmp.innerHTML = full;
-    ['.po-prog', '.po-flt', '.po-list', '.po-ft'].forEach(sel => { const a = ov.querySelector(sel), b = tmp.querySelector(sel); if (a && b) a.replaceWith(b); });
+    // A count being typed: leave the list as it is until the box is left.
+    const typing = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('po-num');
+    if (typing) _po.redraw = true;
+    ['.po-prog', '.po-flt', '.po-list', '.po-ft'].filter(sel => !(typing && sel === '.po-list')).forEach(sel => { const a = ov.querySelector(sel), b = tmp.querySelector(sel); if (a && b) a.replaceWith(b); });
   } else ov.innerHTML = full;
   const nl = ov.querySelector('.po-list'); if (nl) nl.scrollTop = top;
   _poStatus();
@@ -7582,6 +7585,14 @@ function poTick(k){
   const st = _poState(l);
   _poSetCheck(l, st === '' ? l.qty : st === 'ok' ? Math.max(0, l.qty - 1) : null);
 }
+// Typed count: any whole number; the full amount or more counts as all arrived.
+function poSetNum(k, v){
+  const l = _po && _po.rec.lines.find(x => x.k === k); if (!l) return;
+  const n = parseInt(String(v).replace(/[^0-9]/g, ''), 10);
+  if (isNaN(n)){ _po.redraw = true; return; }
+  _poSetCheck(l, Math.min(n, 99999));
+}
+function _poNumBlur(){ setTimeout(() => { if (_po && _po.redraw && !(document.activeElement && document.activeElement.classList.contains('po-num'))){ _po.redraw = false; _poRender(); } }, 0); }
 function poStep(k, d){
   const l = _po.rec.lines.find(x => x.k === k); if (!l) return;
   const g = ((_po.checks[k] || {}).got || 0) + d;
