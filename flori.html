@@ -203,7 +203,8 @@
     <div class="pc">
       <div class="page-hdr">
         <div><div class="page-title">Stock</div></div>
-        <div class="stk-acts" id="stk-acts-inv"><button class="btn btn-ghost" type="button" onclick="openCatManager()">Manage categories</button><button class="btn btn-ghost" type="button" onclick="importPO()">Import order</button><button class="btn btn-primary" type="button" onclick="openAddInv()">Add material</button></div>
+        <div class="stk-acts" id="stk-acts-inv"><button class="btn btn-ghost" type="button" onclick="openCatManager()">Manage categories</button><button class="btn btn-primary" type="button" onclick="openAddInv()">Add material</button></div>
+        <div class="stk-acts" id="stk-acts-po" hidden><button class="btn btn-primary" type="button" onclick="importPO()">Import order</button></div>
         <div class="stk-acts" id="stk-acts-rec" hidden><button class="btn btn-primary" type="button" onclick="openBom()">New design</button></div>
         <div class="stk-acts" id="stk-acts-pur" hidden><button class="btn btn-ghost" type="button" onclick="clearDone()">Clear done</button><button class="btn btn-primary" type="button" onclick="openAddPur()">Add item</button></div>
       </div>
@@ -211,6 +212,7 @@
         <button class="f-btn on" type="button" id="stock-tab-inv" onclick="switchStockTab('inv')">Materials<span class="f-n warn num" id="stk-n-inv"></span></button>
         <button class="f-btn" type="button" id="stock-tab-rec" onclick="switchStockTab('rec')">Recipes</button>
         <button class="f-btn" type="button" id="stock-tab-pur" onclick="switchStockTab('pur')">Purchase<span class="f-n num" id="stk-n-pur"></span></button>
+        <button class="f-btn" type="button" id="stock-tab-po" onclick="switchStockTab('po')">Receiving<span class="f-n num" id="stk-n-po"></span></button>
       </div>
 
       <!-- Materials pane -->
@@ -221,6 +223,9 @@
         <div class="stk-tools" style="position:relative"><input id="rec-search" class="stk-search" type="search" placeholder="Search a design" aria-label="Search a design" oninput="renderRecipes()"><div id="rec-prod-results" class="rcp-sug" style="display:none"></div></div>
         <div id="rec-body"></div>
       </div>
+
+      <!-- Receiving pane: imported supplier orders being counted -->
+      <div id="stock-pane-po" style="display:none"><div id="po-body"></div></div>
 
       <!-- Purchase pane -->
       <div id="stock-pane-pur" style="display:none">
@@ -1686,7 +1691,7 @@ const I18N_ZH = {
   'Quick Actions':'快捷操作',"Today's Schedule":'今日安排','View all →':'查看全部 →',
   'Add Order':'新增订单','Walk-in / WA':'到店 / WhatsApp','Follow-up':'跟进','Stock':'库存','In stock':'库存',
   // Daily Orders
-  'By Product':'按产品','By Date':'按日期','+ Add Order':'+ 新增订单','Select date':'选择日期','Pick a date':'选择日期','Update Shopify':'更新 Shopify','Invoice number':'发票号码','Invoice requested':'需要发票','Record invoice no.':'记录发票号码','Receipt uploaded':'已上传收据','Form submitted':'已提交表格','Copy form link':'复制表格链接','Public holidays':'公共假期','No upcoming holidays':'没有即将到来的假期','Holiday added':'已加假期','Pick a date':'请选日期','Add another slip':'再加一张收据','Add slip':'加收据','Send invoice':'发送发票','Invoice sent':'发票已发送','To make':'制作','Not sent':'未发送','Open invoice':'打开发票','Send on WhatsApp':'用 WhatsApp 发送','Copy link':'复制链接','Slip':'收据','Paid':'已付款','Unpaid':'未付款','Designer':'花艺师','Priority':'优先','Items & price':'商品与价格','Flower recipe':'花材配方','Order note':'订单备注','Photos':'照片','Timeline':'时间线','Card message':'卡片内容','Flower instructions':'花艺要求','Delivery instructions':'送货说明','Remark (whole order)':'备注（整单）','Import order':'导入订单','Add to stock':'加入库存','Not checked':'未点','Short':'短缺','Received so far':'已收','Search name or colour':'搜索名字或颜色','Send short list to supplier':'把短缺发给供应商','Open in Stock':'打开库存','All saved':'已保存','Checking':'点货中','lines short':'行短缺','stock items':'库存项目','stock value added':'新增库存价值','+ Add flower instructions':'+ 添加花艺要求','Draft':'草稿','Archived':'已归档','Invoice':'发票','Copy invoice link':'复制发票链接','Invoice link unavailable, try again':'无法取得发票链接，请再试','No customer phone · link copied':'没有顾客电话 · 已复制链接','Invoice link copied':'已复制发票链接','Payment slips':'付款收据','Upload slip':'上传收据','New password':'新密码','Set password':'设定密码','At least 6 characters':'至少 6 个字符','PDF slip':'PDF 收据','Use a photo or a PDF':'请用照片或 PDF','PDF is too large (max 3 MB)':'PDF 太大（最多 3 MB）','flowers to buy':'要买的花','orders counted':'计入订单','In stock':'有库存','Enough':'够用','See them':'查看','No orders with a flower recipe on these dates.':'这段日期没有带花材配方的订单。','Every order on these dates has a flower recipe.':'这段日期的订单都有花材配方。','All sizes':'所有尺寸','Flower prep':'花材准备','Flower list':'花材清单','By day':'按日期','Needs recipe':'需要配方','Tomorrow':'明天','Next 3 days':'未来 3 天','Next 7 days':'未来 7 天','Pick dates':'选日期','From':'从','To':'到','Flower':'花材','Need':'需要','To buy':'要买','Copy to-buy list':'复制要买清单','Add recipe':'添加配方','View all':'查看全部','orders tomorrow':'明天订单','next 7 days':'未来 7 天','need a recipe':'需要配方','No orders with a flower recipe this day.':'这天没有带花材配方的订单。','Every order in the next 7 days has a flower recipe.':'未来 7 天的订单都有花材配方。','No flowers needed for these dates.':'这段日期不需要花。','No orders to prep this day.':'这天没有要准备的订单。','Flowers to prep':'待准备花材','No flower recipe yet':'还没有花材配方','No orders in the next 7 days.':'未来 7 天没有订单。','Timeline':'时间线','Route started':'路线已出发','On the way message sent':'已发送在路上通知','No card':'不需要卡片','Mark as done':'标记完成','Manage Lalamove':'管理 Lalamove','Track':'追踪','Edit route':'编辑路线','Change start point':'更改出发点','Company / Building':'公司 / 大楼','Company, restaurant, hotel, hospital (optional)':'公司、餐厅、酒店、医院（选填）','Set delivery fee':'设定运费','Payment slip':'付款收据','Upload slip':'上传收据','Send form':'发送表格','Resend form':'重发表格','Copy link':'复制链接','Customer form':'顾客表格','Waiting for customer':'等待顾客','Verify payment':'确认付款','verify payment':'确认付款','Customer remark':'顾客备注','Not sent':'未发送','Customer needs an invoice':'顾客需要发票','Remove the invoice request?':'取消发票要求？','Running low':'库存不足','Nothing is running low':'没有库存不足的','Purchase list':'采购清单','Add all':'全部加入','Received':'已收货','How many arrived':'到货数量','Just tick':'只打勾','Purchase':'采购','Materials':'材料','Recipes':'配方','Stock':'库存','Manage categories':'管理分类','Add material':'添加材料','New design':'新设计','Clear done':'清除已完成','Add item':'添加','Supplier notes':'供应商备注','Not linked':'不连接','Adds to stock':'加入库存','Nothing to buy':'没有要买的','Website':'网站','Omakase':'Omakase','Payment note':'付款备注','Note':'备注','to deliver':'待送','on the way':'在路上','delivered':'已送达','unassigned':'未分配','Unassigned':'未分配','Pending deliveries':'待送订单','Next':'下一站','On the way':'在路上','Delivered':'已送达','by':'由','Show map':'显示地图','Hide map':'隐藏地图','Add to route':'加入路线','New route':'新路线','Book with Lalamove':'用 Lalamove 下单','Manage':'管理','Deliver to':'送货地址','Recipient':'收花人','Items':'商品','Stops':'站点','Delivery instructions':'送货说明','Replace photo':'更换照片','Start route':'开始路线','All delivered':'全部已送达','Any driver':'任意司机','Add orders to this route':'把订单加入这条路线','Total items to load':'需装货总数','Delivery':'配送','Waiting for payment':'待付款','Ready for Shopify':'待送 Shopify','need payment':'待付款','ready to send':'待送出','in Shopify':'在 Shopify','Unpaid, pay later':'未付款，稍后付','Upload slip':'上传付款单','Payment slip':'付款单','Uploading':'上传中','Payment':'付款','Undo':'撤销','Overdue':'已过期','Needs action':'待处理','In Shopify':'在 Shopify','To make':'待制作','All upcoming':'所有待办','This week':'本周','New order':'新订单',
+  'By Product':'按产品','By Date':'按日期','+ Add Order':'+ 新增订单','Select date':'选择日期','Pick a date':'选择日期','Update Shopify':'更新 Shopify','Invoice number':'发票号码','Invoice requested':'需要发票','Record invoice no.':'记录发票号码','Receipt uploaded':'已上传收据','Form submitted':'已提交表格','Copy form link':'复制表格链接','Public holidays':'公共假期','No upcoming holidays':'没有即将到来的假期','Holiday added':'已加假期','Pick a date':'请选日期','Add another slip':'再加一张收据','Add slip':'加收据','Send invoice':'发送发票','Invoice sent':'发票已发送','To make':'制作','Not sent':'未发送','Open invoice':'打开发票','Send on WhatsApp':'用 WhatsApp 发送','Copy link':'复制链接','Slip':'收据','Paid':'已付款','Unpaid':'未付款','Designer':'花艺师','Priority':'优先','Items & price':'商品与价格','Flower recipe':'花材配方','Order note':'订单备注','Photos':'照片','Timeline':'时间线','Card message':'卡片内容','Flower instructions':'花艺要求','Delivery instructions':'送货说明','Remark (whole order)':'备注（整单）','Import order':'导入订单','Receiving':'收货','Counting':'点货中','Added to stock':'已入库','No orders imported yet':'还没有导入的订单','checked':'已点','Add to stock':'加入库存','Not checked':'未点','Short':'短缺','Received so far':'已收','Search name or colour':'搜索名字或颜色','Send short list to supplier':'把短缺发给供应商','Open in Stock':'打开库存','All saved':'已保存','Checking':'点货中','lines short':'行短缺','stock items':'库存项目','stock value added':'新增库存价值','+ Add flower instructions':'+ 添加花艺要求','Draft':'草稿','Archived':'已归档','Invoice':'发票','Copy invoice link':'复制发票链接','Invoice link unavailable, try again':'无法取得发票链接，请再试','No customer phone · link copied':'没有顾客电话 · 已复制链接','Invoice link copied':'已复制发票链接','Payment slips':'付款收据','Upload slip':'上传收据','New password':'新密码','Set password':'设定密码','At least 6 characters':'至少 6 个字符','PDF slip':'PDF 收据','Use a photo or a PDF':'请用照片或 PDF','PDF is too large (max 3 MB)':'PDF 太大（最多 3 MB）','flowers to buy':'要买的花','orders counted':'计入订单','In stock':'有库存','Enough':'够用','See them':'查看','No orders with a flower recipe on these dates.':'这段日期没有带花材配方的订单。','Every order on these dates has a flower recipe.':'这段日期的订单都有花材配方。','All sizes':'所有尺寸','Flower prep':'花材准备','Flower list':'花材清单','By day':'按日期','Needs recipe':'需要配方','Tomorrow':'明天','Next 3 days':'未来 3 天','Next 7 days':'未来 7 天','Pick dates':'选日期','From':'从','To':'到','Flower':'花材','Need':'需要','To buy':'要买','Copy to-buy list':'复制要买清单','Add recipe':'添加配方','View all':'查看全部','orders tomorrow':'明天订单','next 7 days':'未来 7 天','need a recipe':'需要配方','No orders with a flower recipe this day.':'这天没有带花材配方的订单。','Every order in the next 7 days has a flower recipe.':'未来 7 天的订单都有花材配方。','No flowers needed for these dates.':'这段日期不需要花。','No orders to prep this day.':'这天没有要准备的订单。','Flowers to prep':'待准备花材','No flower recipe yet':'还没有花材配方','No orders in the next 7 days.':'未来 7 天没有订单。','Timeline':'时间线','Route started':'路线已出发','On the way message sent':'已发送在路上通知','No card':'不需要卡片','Mark as done':'标记完成','Manage Lalamove':'管理 Lalamove','Track':'追踪','Edit route':'编辑路线','Change start point':'更改出发点','Company / Building':'公司 / 大楼','Company, restaurant, hotel, hospital (optional)':'公司、餐厅、酒店、医院（选填）','Set delivery fee':'设定运费','Payment slip':'付款收据','Upload slip':'上传收据','Send form':'发送表格','Resend form':'重发表格','Copy link':'复制链接','Customer form':'顾客表格','Waiting for customer':'等待顾客','Verify payment':'确认付款','verify payment':'确认付款','Customer remark':'顾客备注','Not sent':'未发送','Customer needs an invoice':'顾客需要发票','Remove the invoice request?':'取消发票要求？','Running low':'库存不足','Nothing is running low':'没有库存不足的','Purchase list':'采购清单','Add all':'全部加入','Received':'已收货','How many arrived':'到货数量','Just tick':'只打勾','Purchase':'采购','Materials':'材料','Recipes':'配方','Stock':'库存','Manage categories':'管理分类','Add material':'添加材料','New design':'新设计','Clear done':'清除已完成','Add item':'添加','Supplier notes':'供应商备注','Not linked':'不连接','Adds to stock':'加入库存','Nothing to buy':'没有要买的','Website':'网站','Omakase':'Omakase','Payment note':'付款备注','Note':'备注','to deliver':'待送','on the way':'在路上','delivered':'已送达','unassigned':'未分配','Unassigned':'未分配','Pending deliveries':'待送订单','Next':'下一站','On the way':'在路上','Delivered':'已送达','by':'由','Show map':'显示地图','Hide map':'隐藏地图','Add to route':'加入路线','New route':'新路线','Book with Lalamove':'用 Lalamove 下单','Manage':'管理','Deliver to':'送货地址','Recipient':'收花人','Items':'商品','Stops':'站点','Delivery instructions':'送货说明','Replace photo':'更换照片','Start route':'开始路线','All delivered':'全部已送达','Any driver':'任意司机','Add orders to this route':'把订单加入这条路线','Total items to load':'需装货总数','Delivery':'配送','Waiting for payment':'待付款','Ready for Shopify':'待送 Shopify','need payment':'待付款','ready to send':'待送出','in Shopify':'在 Shopify','Unpaid, pay later':'未付款，稍后付','Upload slip':'上传付款单','Payment slip':'付款单','Uploading':'上传中','Payment':'付款','Undo':'撤销','Overdue':'已过期','Needs action':'待处理','In Shopify':'在 Shopify','To make':'待制作','All upcoming':'所有待办','This week':'本周','New order':'新订单',
   'Today':'今天','Fulfilled':'已完成','Overdue':'逾期','All':'全部',
   'Pickup':'自取','Delivery':'送货','× Clear date filter':'× 清除日期筛选',
   // Stock
@@ -5981,7 +5986,7 @@ function renderOrders() {
 }
 
 function switchStockTab(tab) {
-  const panes = { inv:'stock-pane-inv', rec:'stock-pane-rec', pur:'stock-pane-pur' };
+  const panes = { inv:'stock-pane-inv', rec:'stock-pane-rec', pur:'stock-pane-pur', po:'stock-pane-po' };
   Object.keys(panes).forEach(k => {
     const p=document.getElementById(panes[k]); if(p) p.style.display = k===tab?'':'none';
     const t=document.getElementById('stock-tab-'+k); if(t) t.classList.toggle('on', k===tab);
@@ -5989,6 +5994,7 @@ function switchStockTab(tab) {
   });
   if(tab==='rec') renderRecipes();
   if(tab==='pur') renderPurchase();
+  if(tab==='po') renderPOList();
 }
 // Counts on the Stock tabs: items that need restocking, and what's still to buy.
 function _stkTabCounts(){
@@ -7425,11 +7431,29 @@ async function _poLoadList(){
   if (!hasSB()) { _poList = []; return; }
   const v = _poJson(await sbGetVal('po_list')); _poList = Array.isArray(v) ? v : [];
 }
-function _poStrip(){
-  if (_poList === null){ _poLoadList().then(() => { if (typeof renderInventory === 'function') renderInventory(); }); return ''; }
-  const open = _poList.filter(p => !p.stocked);
-  if (!open.length) return '';
-  return '<div class="po-strip">' + open.map(p => '<button type="button" class="po-chip" onclick="openPO(\'' + esc(p.id) + '\')"><b>' + esc(p.name) + '</b><span>Checking</span></button>').join('') + '</div>';
+// Stock → Receiving: every imported order; open ones show how far the count is.
+let _poProg = {};
+function _poTabBadge(){ const el = document.getElementById('stk-n-po'); if (el) el.textContent = (_poList && _poList.filter(p => !p.stocked).length) || ''; }
+function _poPaneOn(){ const p = document.getElementById('stock-pane-po'); return !!(p && p.style.display !== 'none' && document.getElementById('pg-stock') && document.getElementById('pg-stock').classList.contains('on')); }
+async function renderPOList(){
+  const body = document.getElementById('po-body'); if (!body) return;
+  if (_poList === null){ body.innerHTML = '<div class="po-empty">Loading</div>'; try{ await _poLoadList(); }catch(_){ _poList = []; } }
+  _poTabBadge();
+  const fd = iso => { try{ return new Date(iso).toLocaleDateString('en-MY', { day: 'numeric', month: 'short' }); }catch(_){ return ''; } };
+  const row = p => '<button type="button" class="po-item" onclick="openPO(\'' + esc(p.id) + '\')">'
+    + '<span class="po-item-t"><b>' + esc(p.name) + '</b><small>Imported ' + esc(fd(p.at)) + (p.by ? ' by ' + esc(p.by) : '') + '</small></span>'
+    + (p.stocked ? '<span class="po-item-s done">Added to stock</span>'
+      : '<span class="po-item-s"><span class="num">' + (_poProg[p.id] != null ? _poProg[p.id] : '–') + ' / ' + (p.n || '?') + '</span> checked</span>')
+    + '</button>';
+  const open = (_poList || []).filter(p => !p.stocked), done = (_poList || []).filter(p => p.stocked);
+  body.innerHTML = (open.length || done.length)
+    ? (open.length ? '<div class="po-grp">Counting</div>' + open.map(row).join('') : '')
+      + (done.length ? '<div class="po-grp">Added to stock</div>' + done.map(row).join('') : '')
+    : '<div class="po-empty">No orders imported yet</div>';
+  // how far each open order is (one small read each)
+  if (hasSB()) for (const p of open){
+    try{ const { data, error } = await sb.from('settings').select('key').like('key', 'poc:' + p.id + ':%'); if (!error && data && _poProg[p.id] !== data.length){ _poProg[p.id] = data.length; renderPOList(); return; } }catch(_){}
+  }
 }
 function importPO(){
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -7452,6 +7476,7 @@ async function _poImportFile(file){
     await _poSetVerified('po:' + rec.id, rec);
     await _settingPatch('po_list', a => { if (!Array.isArray(a)) a = []; a.unshift({ id: rec.id, name, at: rec.at, by: rec.by, n: lines.length, stocked: false }); return a; }, () => []);
     _poList = null; _bcSend('po', { id: rec.id, list: true });
+    if (typeof switchStockTab === 'function') switchStockTab('po');
     _po = { rec, checks: {}, q: '', f: 'all' };
     _poRender();
     toast('Imported ' + lines.length + ' lines');
@@ -7480,7 +7505,7 @@ function _poOv(){
   return ov;
 }
 function _poShowBusy(msg){ _poOv().innerHTML = '<div class="po-busy">' + esc(msg) + '</div>'; }
-function _poClose(){ const ov = document.getElementById('po-ov'); if (ov) ov.remove(); _po = null; _poList = null; if (typeof renderInventory === 'function') renderInventory(); }
+function _poClose(){ const ov = document.getElementById('po-ov'); if (ov) ov.remove(); _po = null; _poList = null; if (_poPaneOn()) renderPOList(); else { _poLoadList().then(_poTabBadge).catch(()=>{}); if (typeof renderInventory === 'function') renderInventory(); } }
 // Products: the same product name on several pages is one product with all its colours.
 function _poProducts(){
   const by = new Map();
@@ -7596,7 +7621,8 @@ setInterval(() => { if (_po && document.getElementById('po-ov')) _poResync(); },
 document.addEventListener('visibilitychange', () => { if (!document.hidden && _po){ _poFlush(); _poResync(); } });
 // Another phone ticked a line / imported / added to stock.
 function _poOnBc(d){
-  if (d.list){ _poList = null; if (!_po && document.getElementById('pg-stock') && document.getElementById('pg-stock').classList.contains('on')) renderInventory(); }
+  if (d.list){ _poList = null; if (_poPaneOn()) renderPOList(); else _poLoadList().then(_poTabBadge).catch(()=>{}); }
+  if (d.k && _poPaneOn() && !_po){ clearTimeout(window._poListT); window._poListT = setTimeout(renderPOList, 800); }
   if (!_po || _po.rec.id !== d.id) return;
   if (d.stocked){ _poResync(); return; }
   if (d.k && !_poPend['poc:' + d.id + ':' + d.k]){ if (d.got == null) delete _po.checks[d.k]; else _po.checks[d.k] = { got: d.got, by: d.by }; _poCacheChecks(); _poRender(); }
@@ -7697,8 +7723,7 @@ function renderInventory() {
   if (!INVENTORY.length && !hasShop) { cont.innerHTML=`<div class="empty"><div class="empty-ico">${di('box',34)}</div><div class="empty-txt">No materials yet</div></div>`; return; }
   const zh=LANG==='zh';
   cont.innerHTML =
-    _poStrip()
-    + _invTotalStrip()
+    _invTotalStrip()
     + _invRecoverBanner()
     + _boxDupBanner()
     + '<div class="stk-tools">'

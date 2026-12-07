@@ -1786,3 +1786,13 @@ a.drvd-btn{text-decoration:none}
 .po-lt small{display:block;color:var(--color-muted);font-size:12.5px}
 .po-ln-n{color:var(--color-warn);flex:none}
 @media (prefers-reduced-motion:reduce){.po-bar i,.po-tick,.po-chip,.po-cta{transition:none}}
+
+.po-grp{font-size:13px;font-weight:600;color:var(--color-muted);padding:14px 0 6px}
+.po-item{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 14px;margin-bottom:8px;background:var(--color-card);border:1px solid var(--color-rule);text-align:left;color:var(--color-ink);transition:border-color .14s}
+.po-item:hover{border-color:var(--color-ink-2)}
+.po-item:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}
+.po-item-t{flex:1;min-width:0}
+.po-item-t b{display:block;font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.po-item-t small{color:var(--color-muted);font-size:13px}
+.po-item-s{flex:none;font-size:13px;color:var(--color-ink-2)}
+.po-item-s.done{color:var(--color-accent)}
