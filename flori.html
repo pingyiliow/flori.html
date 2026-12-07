@@ -5192,6 +5192,71 @@ function _bizChOf(r, srcMap, fuCh){
   return /draft/i.test(sn||'') ? 'staff' : 'other';
 }
 function _bizProducts(r){ return String(r.product||'').split(/,\s*/).map(t=>t.trim()).filter(t=>t&&t!=='–'); }
+// Product categories for the Business stats, in priority order: [name, Shopify collection
+// handles, product types, keyword test for hand-typed names]. A Shopify product takes the
+// first category whose collection holds it, else its product type; a typed name ("wreath",
+// "fruits basket") goes by keyword.
+const _BIZ_CATS=[
+  ['Cakes', ['cakes'], ['Cake'], /cake|cupcake/i],
+  ['Condolence', ['condolence-flowers'], ['Condolence','Wreath'], /wreath|condolen|funeral|sympathy|memorial|in loving memory|花圈|挽|往生|吊唁/i],
+  ['Grand Opening', ['grand-opening-stands','congratulations-grand-openingflowers','grand-opening-lucky-caat','lucky-cat-招财猫'], [], /opening|congrat|开张|开业|lucky ?cat|招财/i],
+  ['Orchids', ['plants','the-capusule-orchid-collection'], ['Orchid'], /orchid|phalaen|兰花|蝴蝶兰/i],
+  ['Fruits & Hampers', ['fruits_flowers','gourmet-hamper'], [], /fruit|hamper|水果/i],
+  ['Wedding', ['wedding'], ['Wedding'], /wedding|bridal|bride/i],
+  ['Omakase', ['omakase'], [], /omakase/i],
+  ['Flower Basket', ['flower-basket'], [], /basket|花篮/i],
+  ['Vase', ['vase'], ['Vase'], /vase|花瓶/i],
+  ['Bloom Box', ['bloom-box'], [], /\bbox\b/i],
+  ['Soap Flowers', ['soap-flowers'], ['Soap Flowers'], /soap/i],
+  ['Eternity', ['preservedflowers'], [], /preserv|eternity/i],
+  ['Artificial', ['silk-floral-arts','artificial-plants'], [], /artificial|silk/i],
+  ['Wines & Spirits', ['flowers-liquor','flowers-liquor-1'], ['Wine & Flower Gift'], /wine|champagne|liquor|whisk|spirit/i],
+  ['Chocolates', ['chocolates'], ['Chocolates'], /chocolate|ferrero/i],
+  ['Add-ons', ['balloons','balloons-1','plush-flowers','flower-cart-add-ons','cake-add-ons'], ['Add-on'], /plush|balloon|teddy|candle|topper|cooler|flower food|add.?on/i],
+  ['Bouquets', ['bouquets','classic-roses','peoniesbouquet'], ['Bouquet','Roses','Tulips','Sunflower','Lily','Peonies','Carnations','Daisies','Hydrangea','Baby Breath','Chamomile','Ranunculus','Mix'], /bouquet|rose|tulip|sunflower|lil(y|ies)|peon|carnation|baby.?breath|hydrangea|dais(y|ies)|chamomile|ranuncul|花束/i],
+];
+let _bizCatMap=null, _bizCatLoading=null;
+// Title → category, read from Shopify once a day (cached on the device).
+function _bizCatsReady(){
+  if(_bizCatMap) return true;
+  try{ const c=JSON.parse(localStorage.getItem('bf-biz-cats')||'null'); if(c && c.map && Date.now()-c.at < 864e5){ _bizCatMap=c.map; return true; } }catch(_){}
+  if(!_bizCatLoading) _bizCatLoading=_bizLoadCats().then(()=>{
+    _bizCatLoading=null;
+    const m=document.getElementById('m-bizrep'); if(m && m.classList.contains('on')) _repRender();
+    if(_bizView && document.getElementById('home-biz') && typeof renderHome==='function') renderHome();
+  }).catch(e=>{ console.warn('biz categories', e && e.message); _bizCatLoading=null; });
+  return false;
+}
+async function _bizLoadCats(){
+  const map={}, lc=s=>String(s||'').trim().toLowerCase();
+  for(const [name, cols] of _BIZ_CATS) for(const h of cols){
+    let after=null;
+    for(let p=0;p<10;p++){
+      const d=await shopifyGQL('query($q:String!,$a:String){ collections(first:1, query:$q){ nodes{ products(first:250, after:$a){ pageInfo{ hasNextPage endCursor } nodes{ title } } } } }', { q:'handle:'+h, a:after });
+      const c=d && d.collections && d.collections.nodes && d.collections.nodes[0]; if(!c) break;
+      c.products.nodes.forEach(n=>{ const k=lc(n.title); if(k && !(k in map)) map[k]=name; });
+      if(!c.products.pageInfo.hasNextPage) break; after=c.products.pageInfo.endCursor;
+    }
+  }
+  let after=null;
+  for(let p=0;p<20;p++){
+    const d=await shopifyGQL('query($a:String){ products(first:250, after:$a){ pageInfo{ hasNextPage endCursor } nodes{ title productType } } }', { a:after });
+    const c=d && d.products; if(!c) break;
+    c.nodes.forEach(n=>{ const k=lc(n.title); if(!k || (k in map)) return; const cat=_BIZ_CATS.find(x=>x[2].includes(n.productType)); if(cat) map[k]=cat[0]; });
+    if(!c.pageInfo.hasNextPage) break; after=c.pageInfo.endCursor;
+  }
+  _bizCatMap=map;
+  try{ localStorage.setItem('bf-biz-cats', JSON.stringify({ at:Date.now(), map })); }catch(_){}
+}
+function _bizCatOf(t){
+  const k=String(t||'').trim().toLowerCase();
+  if(_bizCatMap && _bizCatMap[k]) return _bizCatMap[k];
+  if(/top.?up|deposit|balance|delivery fee|adjust|补差/i.test(t)) return 'Top-ups & adjustments';
+  const c=_BIZ_CATS.find(x=>x[3].test(t)); return c ? c[0] : 'Other';
+}
+function _bizCats(r){ return [...new Set(_bizProducts(r).map(_bizCatOf))]; }
+// Same product, different spelling: case, spacing, punctuation and plurals ignored.
+function _bizNameKey(t){ return String(t||'').toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]+/g,' ').trim().split(' ').map(w=>(w.length>3 && /s$/.test(w) && !/ss$/.test(w)) ? w.slice(0,-1) : w).join(' '); }
 function _bizSup(r){ return (r.cake&&r.cake.supplier)||'Not set'; }
 const _BIZR={};
 async function loadBizRange(a,b){
@@ -5219,30 +5284,31 @@ function _bizRangeOf(k){
 }
 const _REP_RANGES=[['month','This month'],['mtd','Month to date'],['lastmonth','Last month'],['quarter','This quarter'],['lastquarter','Last quarter'],['year','This year']];
 const _REP_VIEWS=[['days','Days'],['products','Products'],['sources','Sources'],['cakes','Cakes']];
-let _rep={ view:'days', range:'month', a:null, b:null, sel:null, more:false, items:[] }, _repSeq=0, _repReturn=false;
+let _rep={ view:'days', range:'month', a:null, b:null, sel:null, sel2:null, more:false, items:[], items2:[] }, _repSeq=0, _repReturn=false;
 function openBizReport(view, sel){
   _rep.view=view||'days'; _rep.sel=(sel==null?null:sel); _rep.more=false;
-  openModal('m-bizrep'); _repRender();
+  _rep.sel2=null; openModal('m-bizrep'); _repRender();
 }
 function _repClose(){ _repReturn=false; closeModal('m-bizrep'); }
-function _repUnsel(){ _rep.sel=null; _rep.more=false; _repRender(); }
+function _repUnsel(){ _rep.sel=null; _rep.sel2=null; _rep.more=false; _repRender(); }
 // Breadcrumb: Business / <view> / <selection> — every step but the last is a link back.
 function _repCrumb(){
   const el=document.getElementById('bizrep-crumb'); if(!el) return;
   const lk=(t,fn)=>'<span onclick="'+fn+'" style="color:var(--c-burg);cursor:pointer;text-decoration:underline;text-underline-offset:2px">'+t+'</span>';
   const sep=' <span style="color:var(--c-muted);font-weight:400">/</span> ';
   const vName=(_REP_VIEWS.find(v=>v[0]===_rep.view)||[0,''])[1];
-  const sName=_rep.sel==null?'':(_rep.view==='sources'?(_BIZ_CH[_rep.sel]||[_rep.sel])[0]:_rep.sel);
+  const sName=_rep.sel==null?'':(_rep.view==='sources'?(_BIZ_CH[_rep.sel]||[_rep.sel])[0]:_rep.sel)+(_rep.sel2&&_rep._sel2Lab?' / '+_rep._sel2Lab:'');
   el.innerHTML=lk('Business','_repClose()')+sep+(_rep.sel==null?'<span>'+vName+'</span>':lk(vName,'_repUnsel()')+sep+'<span>'+esc(sName)+'</span>');
 }
-function _repView(v){ _rep.view=v; _rep.sel=null; _rep.more=false; _repRender(); }
-function _repRange(k){ _rep.range=k; _rep.sel=null; _rep.more=false; _repRender(); }
+function _repView(v){ _rep.view=v; _rep.sel=null; _rep.sel2=null; _rep.more=false; _repRender(); }
+function _repRange(k){ _rep.range=k; _rep.sel=null; _rep.sel2=null; _rep.more=false; _repRender(); }
 function _repCustom(){
   const a=(document.getElementById('rep-a')||{}).value, b=(document.getElementById('rep-b')||{}).value;
   if(!a||!b) return;
   _rep.range='custom'; _rep.a=a<=b?a:b; _rep.b=a<=b?b:a; _rep.sel=null; _rep.more=false; _repRender();
 }
-function _repPick(i){ const it=_rep.items[i]; _rep.sel=(it===undefined||_rep.sel===it)?null:it; _rep.more=false; _repRender(); }
+function _repPick(i){ const it=_rep.items[i]; _rep.sel=(it===undefined||_rep.sel===it)?null:it; _rep.sel2=null; _rep.more=false; _repRender(); }
+function _repPick2(j){ const it=_rep.items2[j]; _rep.sel2=(it===undefined||_rep.sel2===it)?null:it; _rep.more=false; _repRender(); }
 function _repMore(){ _rep.more=true; _repRender(); }
 function _repMonth(a){ const d=new Date(a+'T00:00:00'); _rep.range='custom'; _rep.a=a; _rep.b=tdi(new Date(d.getFullYear(),d.getMonth()+1,0)); _rep.sel=null; _repRender(); }
 async function _repRender(){
@@ -5287,9 +5353,10 @@ function _repMain(rows, srcMap){
   const v=_rep.view, sel=_rep.sel, fuCh=_bizFuCh();
   const sum=x=>x.reduce((s,r)=>s+_bizAmt(r),0);
   const rm=x=>'RM '+Math.round(x).toLocaleString('en-MY');
+  if(v==='products') _bizCatsReady();   // categories load once a day; keyword grouping meanwhile
   const base = v==='cakes' ? rows.filter(_bizIsCake) : rows;
   const match = r => sel==null ? true
-    : v==='products' ? _bizProducts(r).includes(sel)
+    : v==='products' ? (_bizCats(r).includes(sel) && (_rep.sel2==null || _bizProducts(r).some(t=>_bizCatOf(t)===sel && _bizNameKey(t)===_rep.sel2)))
     : v==='sources'  ? _bizChOf(r,srcMap,fuCh)===sel
     : v==='cakes'    ? _bizSup(r)===sel : true;
   const shown = base.filter(match);
@@ -5332,7 +5399,7 @@ function _repMain(rows, srcMap){
     return h;
   }
   let groups, label=k=>esc(k), dot=null;
-  if(v==='products'){ groups=grp(_bizProducts); }
+  if(v==='products'){ groups=grp(_bizCats); }
   else if(v==='sources'){ groups=grp(r=>_bizChOf(r,srcMap,fuCh)); label=k=>(_BIZ_CH[k]||[k])[0]; dot=k=>(_BIZ_CH[k]||[0,'#B4B2A9'])[1]; }
   else { groups=grp(_bizSup).sort((x,y)=>(x[0]==='Not set')-(y[0]==='Not set')||y[1].n-x[1].n); }
   _rep.items=groups.map(g=>g[0]);
@@ -5340,15 +5407,8 @@ function _repMain(rows, srcMap){
     let acc=0; const grad=groups.map(([k,g])=>{ const p=g.n/base.length*100, s=acc; acc+=p; return dot(k)+' '+s.toFixed(2)+'% '+acc.toFixed(2)+'%'; }).join(',');
     h+='<div style="display:flex;justify-content:center;margin-bottom:12px"><div style="position:relative;width:92px;height:92px;border-radius:50%;background:conic-gradient('+grad+')"><div style="position:absolute;inset:16px;border-radius:50%;background:var(--c-surface)"></div></div></div>';
   }
-  h+='<div style="margin-bottom:14px">'+(groups.length
-      ? groups.map(([k,g],i)=>row(label(k), g.n+(base.length?' · '+Math.round(g.n/base.length*100)+'%':''), '_repPick('+i+')', sel===k, dot?dot(k):null)).join('')
-      : '<div style="padding:20px;text-align:center;color:var(--c-muted);font-size:12px">No orders in this range</div>')
-    +'</div>';
-  if(v==='products' && sel==null) return h;
-  const list=shown.slice().sort((x,y)=>String(y.due_on||'').localeCompare(String(x.due_on||'')));
-  const cap=_rep.more?list.length:300;
-  h+='<div style="display:flex;align-items:center;font-size:12.5px;font-weight:700;margin-bottom:2px">'+(sel==null?'All orders':esc(v==='sources'?label(sel):sel))+'<span style="margin-left:auto;color:var(--c-muted);font-weight:400">'+list.length+'</span></div>';
-  h+=list.slice(0,cap).map(r=>{
+  // An order line (used inline under a picked row, and for the all-orders list).
+  const ordRow=r=>{
     const d=r.due_on?new Date(r.due_on+'T00:00:00').toLocaleDateString('en-MY',{day:'numeric',month:'short'}):'';
     let sub;
     if(v==='cakes'){ const c=(r.cake&&typeof r.cake==='object')?r.cake:{}; sub=(c.supplier?esc(c.supplier):'<span style="color:var(--c-red)">Not set</span>')+(c.collected?' · <span style="color:#3B6D11">Collected</span>':''); }
@@ -5359,9 +5419,36 @@ function _repMain(rows, srcMap){
       +'<div style="font-size:11.5px;color:var(--c-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+sub+'</div></div>'
       +'<div style="flex:none;text-align:right"><div style="font-size:12px;font-weight:600">'+esc(d)+'</div><div style="font-size:11px;color:var(--c-muted)">'+rm(_bizAmt(r))+'</div></div>'
       +'<span style="color:var(--c-border2);font-size:15px;flex:none">›</span></div>';
-  }).join('');
-  if(list.length>cap) h+='<div style="text-align:center;padding:12px"><button class="btn btn-ghost btn-sm" onclick="_repMore()">Show all '+list.length+'</button></div>';
-  return h;
+  };
+  const byDate=x=>x.slice().sort((p,q)=>String(q.due_on||'').localeCompare(String(p.due_on||'')));
+  const ordList=(list)=>{ const cap=_rep.more?list.length:300;
+    return list.slice(0,cap).map(ordRow).join('')+(list.length>cap?'<div style="text-align:center;padding:12px"><button class="btn btn-ghost btn-sm" onclick="_repMore()">Show all '+list.length+'</button></div>':''); };
+  const inset=inner=>'<div style="margin:0 0 6px 10px;padding-left:10px;border-left:2px solid var(--c-border)">'+inner+'</div>';
+  // The picked row opens right under itself: products → the names in that category (same
+  // product merged) → that name's orders; sources / cakes → the orders.
+  const openUnder=k=>{
+    if(v!=='products') return inset(ordList(byDate(shown)));
+    const inCat=base.filter(r=>_bizCats(r).includes(k));
+    const names={};
+    inCat.forEach(r=>{ const seen=new Set(); _bizProducts(r).forEach(t=>{ if(_bizCatOf(t)!==k) return; const nk=_bizNameKey(t); if(seen.has(nk)) return; seen.add(nk);
+      const e=names[nk]||(names[nk]={ n:0, lab:{} }); e.n++; e.lab[t]=(e.lab[t]||0)+1; }); });
+    const lab=e=>{ const vs=Object.entries(e.lab).sort((a,b)=>b[1]-a[1]); const t=(vs.find(x=>x[0]!==x[0].toLowerCase())||vs[0])[0]; return t===t.toLowerCase()?t.replace(/\b\w/g,c=>c.toUpperCase()):t; };
+    const sub=Object.entries(names).sort((a,b)=>b[1].n-a[1].n);
+    _rep.items2=sub.map(x=>x[0]);
+    const cur=sub.find(x=>x[0]===_rep.sel2); _rep._sel2Lab=cur?lab(cur[1]):'';
+    if(sub.length<=1) return inset(ordList(byDate(inCat)));
+    return inset(sub.map(([nk,e],j)=>row(esc(lab(e)), e.n, '_repPick2('+j+')', _rep.sel2===nk)
+      +(_rep.sel2===nk ? inset(ordList(byDate(shown))) : '')).join(''));
+  };
+  h+='<div style="margin-bottom:14px">'+(groups.length
+      ? groups.map(([k,g],i)=>row(label(k), g.n+(base.length?' · '+Math.round(g.n/base.length*100)+'%':''), '_repPick('+i+')', sel===k, dot?dot(k):null)+(sel===k?openUnder(k):'')).join('')
+      : '<div style="padding:20px;text-align:center;color:var(--c-muted);font-size:12px">No orders in this range</div>')
+    +'</div>';
+  if(v==='products' || sel!=null) return h;
+  // Nothing picked (sources / cakes): every order in the range.
+  const list=byDate(shown);
+  h+='<div style="display:flex;align-items:center;font-size:12.5px;font-weight:700;margin-bottom:2px">All orders<span style="margin-left:auto;color:var(--c-muted);font-weight:400">'+list.length+'</span></div>';
+  return h+ordList(list);
 }
 async function _bizOpenOrder(id){
   closeModal('m-bizrep');
@@ -5457,7 +5544,8 @@ async function _renderBizDash(el){
       +'<div data-tip="'+esc(dLab(x.d))+' · '+x.n+(x.n===1?' order':' orders')+'<br><b>'+rm(x.v)+'</b>" onclick="_bizTip(this)" onmouseenter="_bizTip(this)" onmouseleave="_bizTipHide()" style="flex:1;height:9px;background:rgba(140,125,110,.15);border-radius:99px;cursor:pointer"><div style="width:'+Math.max(w,3)+'%;height:100%;background:'+c+';border-radius:99px"></div></div>'
       +'<b style="color:var(--c-ink);min-width:16px;text-align:right">'+x.n+'</b></div>'; }).join('');
   // Top products (titles ride the comma-joined `product` column)
-  const pc={}; cur.forEach(r=>String(r.product||'').split(/,\s*/).forEach(t=>{ t=t.trim(); if(!t||t==='–')return; pc[t]=(pc[t]||0)+1; }));
+  _bizCatsReady();
+  const pc={}; cur.forEach(r=>_bizCats(r).forEach(c=>{ pc[c]=(pc[c]||0)+1; }));
   const topP=Object.entries(pc).sort((a,b)=>b[1]-a[1]).slice(0,5);
   // Channel split — Shopify's sourceName (web checkout vs staff draft); staff orders are
   // broken down by the channel recorded on their follow-up (matched by order number).
