@@ -15005,6 +15005,10 @@ function saveOrder() {
     const _ep=_orderRow(entry); delete _ep.id; delete _ep.wb;
     ['ready','ready_by','ready_at','fulfilled','fulfilled_by','fulfilled_at','otw_at','route_id','route_seq','proof_photo','proof_photos','cake','delivered_lat','delivered_lng','delivered_at','delivered_by','lalamove_url','paid_by','paid_at','pay_slip','pay_note','financial_status'].forEach(k=>delete _ep[k]);
     saveOrderPatch(entry, _ep);
+    // Items removed (or renamed) in this edit must stay removed: the tombstone lives in the
+    // shared removed_items store, which sync and the Shopify webhook both read. Only this
+    // order's entry changes; the full-save path that used to write it no longer runs on edit.
+    if (typeof _blobPatch === 'function') _blobPatch('removed_items', shopId(entry.id), (entry.removedItems && entry.removedItems.length) ? entry.removedItems : null);
   } else saveOrders(entry);
   if(typeof _applyBOM==='function')_applyBOM(); closeModal('m-order');
   _orderToCustomer(entry, _pickParts);
