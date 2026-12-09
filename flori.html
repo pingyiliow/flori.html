@@ -1580,6 +1580,7 @@ async function showApp() {
   loadStockSell();     // per-item selling price (cost price stays the item column)
   loadStockOrder();    // custom stock-list order per category
   loadBoxDeductLog();  // idempotency ledger for box auto-decrement on order
+  loadRecipeDeductLog();  // same for recipe-based auto-decrement
   if (canAccess('records')) {   // admin-only checklist (payables / refunds / document requests)
     subscribeRecords();
     loadRecords().then(()=>{ if (document.getElementById('pg-records')?.classList.contains('on')) renderRecords(); });
@@ -2849,6 +2850,12 @@ async function _invNotSaved(item){
     if(typeof renderInventory==='function') renderInventory(); if(typeof _stkRefresh==='function') _stkRefresh();
   }
 }
+// Box-link deductions key on the Shopify inventory item (gid://…); recipe ones on the title.
+function _autoRoute(rkey){ return /^gid:\/\//.test(String(rkey||'').split('|')[1]||'') ? 'box' : 'recipe'; }
+function _autoDup(moves, mv){
+  return (moves||[]).some(m => m && m.type==='auto' && !m.recon && String(m.orderId)===String(mv.orderId)
+    && ((mv.rkey && m.rkey===mv.rkey) || (mv.rkey && m.rkey && _autoRoute(m.rkey)!==_autoRoute(mv.rkey) && (m.size||'')===(mv.size||''))));
+}
 function _invSaveDelta(item, ops){ if(!item) return Promise.resolve(); return _invQueue(item.id, ()=>_invSaveDeltaNow(item, ops)); }
 async function _invSaveDeltaNow(item, ops){
   _lsSetLean('flori-inventory', INVENTORY);
@@ -2859,6 +2866,10 @@ async function _invSaveDeltaNow(item, ops){
     const sizes = Array.isArray(fresh.sizes) ? fresh.sizes.map(x=>({ ...x })) : null;
     let qty = fresh.qty || 0;
     (ops||[]).forEach(op=>{
+      // An order deducts an item once. The row as it is in the database now decides: the same
+      // line (rkey) already there, or the same order already deducted through the other route
+      // (recipe vs box link), means another phone got here first: skip.
+      if(op.move && op.move.type==='auto' && op.move.orderId!=null && _autoDup(moves, op.move)) return;
       // Old moves marked as handled (stock reconcile), so running it again adds nothing.
       if(Array.isArray(op.markRecon)){ const ks=new Set(op.markRecon); moves.forEach((m,k)=>{ if(ks.has(_mvKey(m))) moves[k]={ ...m, recon:true }; }); }
       if(op.move && have.has(_mvKey(op.move))) return;
@@ -2988,6 +2999,12 @@ function _orderEffectiveFlowers(o){ return (o&&o.recipe&&o.recipe.length)?o.reci
 // Auto-deduct materials for every non-cancelled order whose line item matches a recipe.
 // Idempotency ledger for Shopify-component deductions (writes to LIVE Shopify stock).
 // Keyed by rkey = orderId|title|mid; persisted so a re-sync never double-deducts.
+let RECIPE_DEDUCT_LOG = (function(){ try{ const v=JSON.parse(localStorage.getItem('flori-recipe-deduct')||'null'); if(v&&typeof v==='object') return v; }catch(_){} return {}; })();
+async function loadRecipeDeductLog(){ if(!hasSB()) return; try{ const v=await sbGetVal('recipe_deduct_log'); const o=v?((typeof v==='string')?JSON.parse(v):v):null; if(o&&typeof o==='object'){ RECIPE_DEDUCT_LOG=Object.assign({}, o, RECIPE_DEDUCT_LOG); try{ _lsSet('flori-recipe-deduct',JSON.stringify(RECIPE_DEDUCT_LOG)); }catch(_){} } }catch(_){} }
+function _saveRecipeDeductKeys(add){
+  try{ _lsSet('flori-recipe-deduct',JSON.stringify(RECIPE_DEDUCT_LOG)); }catch(_){}
+  if(hasSB() && typeof _settingPatch==='function') _settingPatch('recipe_deduct_log', o=>{ Object.keys(add).forEach(k=>{ if(!o[k]) o[k]=add[k]; }); return o; }, ()=>({}));
+}
 let SHOP_DEDUCT_LOG = (function(){ try{ const v=JSON.parse(localStorage.getItem('flori-shop-deduct')||'null'); if(v&&typeof v==='object') return v; }catch(_){} return {}; })();
 let _shopDeductInFlight = new Set();
 async function loadShopDeductLog(){ if(!hasSB()) return; try{ const v=await sbGetVal('shop_deduct_log'); let o=v?((typeof v==='string')?JSON.parse(v):v):null; if(o&&typeof o==='object'){ SHOP_DEDUCT_LOG=o; try{ _lsSet('flori-shop-deduct',JSON.stringify(o)); }catch(_){} } }catch(_){} }
@@ -3001,7 +3018,7 @@ function _variantFits(variantTitle, forVariant){
 }
 function _applyRecipes(){
   if(typeof INVENTORY==='undefined' || typeof ORDERS==='undefined' || !RECIPES.length) return;
-  const _rcOps = new Map();
+  const _rcOps = new Map(), _rcAdd = {};
   const byName={}; RECIPES.forEach(r=>{ if(r && r.name) byName[String(r.name).trim()] = r; });
   const cutoff = Date.now() - 120*86400000;
   let changed=false; const shopQueue=[];
@@ -3034,8 +3051,10 @@ function _applyRecipes(){
         item.moves = Array.isArray(item.moves) ? item.moves : [];
         // Idempotent, and won't double-count an order the OLD link-based BOM already
         // deducted (those moves carry orderId but no rkey).
+        if(RECIPE_DEDUCT_LOG[rkey]) return;
         if(item.moves.some(m=> m.rkey===rkey || (m.type==='auto' && !m.rkey && m.orderId===o.id))) return;
         const need = (c.qty||1)*lq;
+        RECIPE_DEDUCT_LOG[rkey]={ delta:-need, ts:Date.now(), orderNo:o.name||'' }; _rcAdd[rkey]=RECIPE_DEDUCT_LOG[rkey];
         item.qty = (item.qty||0) - need;
         const _mv = { ts:new Date().toISOString(), by:'auto', delta:-need, type:'auto', orderId:o.id, orderNo:o.name||'', rkey };
         item.moves.unshift(_mv); _invOp(_rcOps, item, { delta:-need, move:_mv });
@@ -3044,7 +3063,7 @@ function _applyRecipes(){
       });
     });
   });
-  if(changed){ _invFlushOps(_rcOps); if(document.getElementById('pg-stock') && document.getElementById('pg-stock').classList.contains('on')) renderInventory(); if(typeof renderHome==='function') renderHome(); }
+  if(changed){ _saveRecipeDeductKeys(_rcAdd); _invFlushOps(_rcOps); if(document.getElementById('pg-stock') && document.getElementById('pg-stock').classList.contains('on')) renderInventory(); if(typeof renderHome==='function') renderHome(); }
   if(shopQueue.length && typeof _flushShopDeducts==='function') _flushShopDeducts(shopQueue);
 }
 function _applyBOM(){ _applyRecipes(); if(typeof _applyBoxDeductions==='function') _applyBoxDeductions(); }   // recipes + box→Shopify auto-decrement
