@@ -3045,7 +3045,12 @@ function _applyRecipes(){
         }
         // If this material controls Shopify stock via a box-link, the box-deduction
         // engine owns its count — skip it here so it isn't deducted twice.
-        if(typeof stockCtl==='function' && stockCtl(c.mid).length) return;
+        // Only when that link covers THIS product (and colour): a material linked to one product
+        // must still be deducted by the other designs that use it.
+        if(typeof stockCtl==='function' && stockCtl(c.mid).some(l => (l.invItemIds||[]).includes(li.varInvItemId) && (!c.sid || !l.sizeId || l.sizeId===c.sid))) return;
+        // Before 18 Dec 2026 a linked material was skipped for every design: never deduct those
+        // older orders now (their stock has been counted since).
+        if(typeof stockCtl==='function' && stockCtl(c.mid).length && when < 1797523200000) return;
         const item = INVENTORY.find(x=>x.id===c.mid); if(!item) return;
         if(item.untracked) return;   // not-tracked materials are info only — never deduct a count
         item.moves = Array.isArray(item.moves) ? item.moves : [];
