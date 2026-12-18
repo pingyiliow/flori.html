@@ -3032,7 +3032,7 @@ function _applyRecipes(){
       const lq = li.quantity||1;
       r.components.forEach(c=>{
         if(!_variantFits(li.variantTitle, c.forVariant)) return;   // material for another size / option
-        const rkey = o.id+'|'+String(li.title||'')+'|'+c.mid+(c.forVariant?'|'+c.forVariant:'');   // a size-specific line keeps its own ledger key
+        const rkey = o.id+'|'+String(li.title||'')+'|'+c.mid+(c.forVariant?'|'+c.forVariant:'')+(c.sid?'|'+c.sid:'');   // a size- or colour-specific line keeps its own ledger key
         if(_compIsShop(c)){
           // Shopify component → write to LIVE Shopify stock. Guard against retroactive
           // deduction (only orders from when this component was added), the shared
@@ -3053,11 +3053,13 @@ function _applyRecipes(){
         // deducted (those moves carry orderId but no rkey).
         if(RECIPE_DEDUCT_LOG[rkey]) return;
         if(item.moves.some(m=> m.rkey===rkey || (m.type==='auto' && !m.rkey && m.orderId===o.id))) return;
-        const need = (c.qty||1)*lq;
+        const need = Math.ceil((c.qty||1)*lq);   // part stems (0.5 of a leaf) are taken as a whole stem
+        const sz = c.sid ? _sizeById(item, c.sid) : null; if(c.sid && !sz) return;   // that colour no longer exists
         RECIPE_DEDUCT_LOG[rkey]={ delta:-need, ts:Date.now(), orderNo:o.name||'' }; _rcAdd[rkey]=RECIPE_DEDUCT_LOG[rkey];
-        item.qty = (item.qty||0) - need;
+        if(sz){ sz.qty=(parseInt(sz.qty,10)||0)-need; _rollupItemQty(item); } else item.qty = (item.qty||0) - need;
         const _mv = { ts:new Date().toISOString(), by:'auto', delta:-need, type:'auto', orderId:o.id, orderNo:o.name||'', rkey };
-        item.moves.unshift(_mv); _invOp(_rcOps, item, { delta:-need, move:_mv });
+        if(sz) _mv.size=sz.label||'';
+        item.moves.unshift(_mv); _invOp(_rcOps, item, sz ? { delta:-need, sizeId:sz.id, move:_mv } : { delta:-need, move:_mv });
         if(item.moves.length > 80) item.moves = item.moves.slice(0,80);
         changed=true;
       });
@@ -3162,15 +3164,21 @@ function _rbomRenderComps(){
     return '<div class="rbom-row"><div style="flex:1;min-width:0"><div style="font-weight:600;font-size:14px">'+esc(c.name)+tag+(forSel?'':vtag)+'</div>'+line+forSel+'</div><div class="rbom-qty"><button type="button" onclick="rbomQty('+i+',-1)">−</button><b>'+(c.qty||1)+'</b><button type="button" onclick="rbomQty('+i+',1)">+</button></div><button type="button" onclick="rbomRemove('+i+')" aria-label="remove" style="border:none;background:none;color:var(--c-muted);cursor:pointer;font-size:17px;line-height:1">×</button></div>';
   }).join('') : '<div style="font-size:12px;color:var(--c-muted);padding:4px 2px">No materials yet — add below.</div>';
 }
-function rbomQty(i,d){ const c=_recEdit.components[i]; if(!c) return; c.qty=Math.max(1,(c.qty||1)+d); _rbomRenderComps(); }
+function rbomQty(i,d){ const c=_recEdit.components[i]; if(!c) return; const q=+(c.qty||1); c.qty = (q<1 || (q===1 && d<0)) ? (d<0 ? Math.max(0.1, Math.round((q-0.1)*10)/10) : (q+0.1>=1?1:Math.round((q+0.1)*10)/10)) : Math.max(1, q+d); _rbomRenderComps(); }
 function rbomRemove(i){ _recEdit.components.splice(i,1); _rbomRenderComps(); }
 function rbomMatSearch(q){
   const box=document.getElementById('rbom-mat-results'); if(!box) return;
   const raw=String(q||'').trim(); q=raw.toLowerCase();
   if(!q){ box.style.display='none'; box.innerHTML=''; return; }
   const shopTag=' <span style="font-size:8px;font-weight:700;color:#1B4F9C;border:1px solid #B9D4F5;border-radius:3px;padding:0 4px;vertical-align:1px">Shopify</span>';
-  const man=(typeof INVENTORY!=='undefined'?INVENTORY:[]).filter(i=>String(i.name||'').toLowerCase().includes(q)).slice(0,10)
-    .map(i=>({shop:false,id:i.id,name:i.name,qty:i.qty||0,unit:i.unit||''}));
+  // A material with colours is listed once per colour, so a design takes the exact one it uses.
+  const man=[];
+  (typeof INVENTORY!=='undefined'?INVENTORY:[]).forEach(i=>{
+    const nm=String(i.name||''), hit=nm.toLowerCase().includes(q);
+    if(itemHasSizes(i)) itemSizes(i).forEach(sz=>{ if(hit || String(sz.label||'').toLowerCase().includes(q)) man.push({shop:false,id:i.id,sid:sz.id,name:nm+' · '+(sz.label||''),qty:parseInt(sz.qty,10)||0,unit:i.unit||''}); });
+    else if(hit) man.push({shop:false,id:i.id,name:nm,qty:i.qty||0,unit:i.unit||''});
+  });
+  man.splice(16);
   // Shopify products with several versions (e.g. Graduation Plushie: Capybara, Bear…) are
   // listed per version, so a design deducts the exact one it uses.
   const shop=[];
@@ -3208,11 +3216,13 @@ function _compStock(c){
   if(_compIsShop(c)){ const p=(typeof SHOPIFY_STOCK!=='undefined'?SHOPIFY_STOCK:[]).find(x=>x.id===_compPid(c));
     if(p && c.vid){ const v=_compVariant(p, c.vid); return { qty:v?(v.qty||0):null, shop:true, low:v?((v.qty||0)<=SHOP_STOCK_LOW):false }; }
     return { qty:p?(p.total||0):null, shop:true, low:p?((p.total||0)<=SHOP_STOCK_LOW):false }; }
-  const inv=(typeof INVENTORY!=='undefined'?INVENTORY:[]).find(x=>x.id===c.mid); return { qty:inv?(inv.qty||0):null, shop:false, low:inv?_invLow(inv):false };
+  const inv=(typeof INVENTORY!=='undefined'?INVENTORY:[]).find(x=>x.id===c.mid);
+  if(inv && c.sid){ const sz=_sizeById(inv, c.sid); if(!sz) return { qty:null, shop:false, low:false }; const q=parseInt(sz.qty,10)||0, at=(sz.reorder!=null&&sz.reorder!=='')?+sz.reorder:((inv.reorder!=null&&inv.reorder!=='')?+inv.reorder:INV_LOW); return { qty:q, shop:false, low:q<=at }; }
+  return { qty:inv?(inv.qty||0):null, shop:false, low:inv?_invLow(inv):false };
 }
 function rbomMatPick(k){ const r=_rbomMatResults[k]; if(!r) return;
   if(r.shop){ if(!_recEdit.components.some(c=>_compIsShop(c)&&_compPid(c)===r.pid&&String(c.vid||'')===String(r.vid||''))) _recEdit.components.push({mid:'shop:'+r.pid+(r.vid?'|'+r.vid:''), pid:r.pid, vid:r.vid||null, name:r.name, qty:1, kind:'shop', addedAt:Date.now()}); }
-  else { if(_rbomOpts.length || !_recEdit.components.some(c=>c.mid===r.id)) _recEdit.components.push({mid:r.id, name:r.name, qty:1}); }   // with sizes, one line per size
+  else { if(_rbomOpts.length || !_recEdit.components.some(c=>c.mid===r.id && (c.sid||null)===(r.sid||null))){ const nc={mid:r.id, name:r.name, qty:1}; if(r.sid) nc.sid=r.sid; _recEdit.components.push(nc); } }   // with sizes, one line per size; with colours, one per colour
   _rbomRenderComps(); const box=document.getElementById('rbom-mat-results'); if(box){box.style.display='none';box.innerHTML='';} const inp=document.getElementById('rbom-mat-search'); if(inp) inp.value=''; }
 function rbomNameSearch(q){
   _recEdit.name = q; _recEdit.image = null;   // free-typed name loses the linked image until re-picked
