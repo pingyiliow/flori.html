@@ -2982,7 +2982,21 @@ let RECIPES = [];
 let _recBase=new Map(), _recLoadedAt=0, _recSaveChain=Promise.resolve();
 const _recSnap=arr=>new Map((arr||[]).filter(r=>r&&r.id).map(r=>[r.id, JSON.stringify(r)]));
 function loadRecipes(){ try{ RECIPES = JSON.parse(localStorage.getItem('flori-recipes')||'[]'); }catch(e){ RECIPES=[]; } _recBase=_recSnap(RECIPES); }
-async function loadRecipesSB(){ if(!hasSB()) return; try{ await _recSaveChain; const v=await sbGetVal('recipes'); let arr=v?((typeof v==='string')?JSON.parse(v):v):null; if(Array.isArray(arr)){ RECIPES=arr; _recBase=_recSnap(arr); _recLoadedAt=Date.now(); try{ _lsSet('flori-recipes',JSON.stringify(arr)); }catch(_){} } }catch(_){} }
+async function loadRecipesSB(){ if(!hasSB()) return; try{ await _recSaveChain; const v=await sbGetVal('recipes'); let arr=v?((typeof v==='string')?JSON.parse(v):v):null; if(Array.isArray(arr)){ RECIPES=arr; _recBase=_recSnap(arr); _recLoadedAt=Date.now(); try{ _lsSet('flori-recipes',JSON.stringify(arr)); }catch(_){} if(_recDedupe()) saveRecipes(); } }catch(_){} }
+function _recLinkId(title){ let h=0; const s=String(title||'').trim(); for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return 'rec-l-'+(h>>>0).toString(36); }
+// One recipe per design name: fold same-name copies into the one with the most materials.
+function _recDedupe(){
+  const by=new Map(); let hit=false;
+  RECIPES.forEach(r=>{ const k=String(r&&r.name||'').trim(); if(!k) return; (by.get(k)||by.set(k,[]).get(k)).push(r); });
+  const drop=new Set();
+  by.forEach(list=>{ if(list.length<2) return; hit=true;
+    list.sort((a,b)=>((b.components||[]).length-(a.components||[]).length) || ((a.since||0)-(b.since||0)));
+    const keep=list[0]; keep.components=Array.isArray(keep.components)?keep.components:[];
+    list.slice(1).forEach(r=>{ (r.components||[]).forEach(c=>{ if(!keep.components.some(x=>x.mid===c.mid && (x.sid||'')===(c.sid||'') && (x.forVariant||'')===(c.forVariant||''))) keep.components.push(c); }); if(!keep.image && r.image) keep.image=r.image; drop.add(r); });
+  });
+  if(hit) RECIPES=RECIPES.filter(r=>!drop.has(r));
+  return hit;
+}
 function saveRecipes(){
   try{ _lsSet('flori-recipes',JSON.stringify(RECIPES)); }catch(_){}
   if(!hasSB()) return;
@@ -7399,7 +7413,7 @@ async function _ensureShopifyTracked(invItemIds){
 function _stkCtlReflectRecipe(productTitle, boxItemId, boxName, forVariant, per){
   if(typeof RECIPES==='undefined' || !productTitle) return;
   let r = RECIPES.find(x=>String(x.name||'').trim()===String(productTitle).trim());
-  if(!r){ r={ id:'rec-'+Date.now()+Math.random().toString(36).slice(2,5), name:productTitle, source:'website', components:[], since:Date.now() }; RECIPES.push(r); }
+  if(!r){ r={ id:_recLinkId(productTitle), name:productTitle, source:'website', components:[], since:Date.now() }; RECIPES.push(r); }
   r.components = Array.isArray(r.components) ? r.components : [];
   const ex = r.components.find(c=>c.mid===boxItemId);
   if(ex){ ex.forVariant = forVariant||''; if(per>0) ex.qty = per; }                // keep the variant/theme + amount up to date
@@ -7419,7 +7433,7 @@ function _backfillLinkRecipes(){
       const title=String(link.productTitle||'').trim(); if(!title) return;
       const fv=(link.value&&link.value!=='all')?link.value:'';
       let r=RECIPES.find(x=>String(x.name||'').trim()===title);
-      if(!r){ r={ id:'rec-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), name:link.productTitle, source:'website', components:[], since:Date.now() }; RECIPES.push(r); changed=true; }
+      if(!r){ r={ id:_recLinkId(link.productTitle), name:link.productTitle, source:'website', components:[], since:Date.now() }; RECIPES.push(r); changed=true; }
       r.components=Array.isArray(r.components)?r.components:[];
       const ex=r.components.find(c=>c.mid===itemId);
       if(!ex){ r.components.push({ mid:itemId, name:it.name, qty:1, forVariant:fv }); changed=true; }
