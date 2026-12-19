@@ -2946,6 +2946,7 @@ function _settingPatch(key, fn, empty){
     if(!o || typeof o!=='object') throw new Error('bad '+key);
     o = fn(o) || o;
     await sbSet(key, JSON.stringify(o));
+    if(!/_log$|^recipes_bak/.test(key)) _bcSend('setting', { key });   // other devices reload this setting live
     return o;
   }).catch(e=>{ console.warn('setting patch', key, e&&e.message); toast(LANG==='zh' ? '⚠ 没有保存，请检查网络再试' : '⚠ Not saved, check the connection and try again'); return null; });
   return _blobChains[key];
@@ -3035,6 +3036,17 @@ function saveRecipes(){
     }catch(e){ console.warn('saveRecipes', e&&e.message); }
   });
 }
+// A shared setting changed on another device: reload just that one and repaint what shows it.
+const _SETTING_LOADERS={ stock_shop_ctl:()=>loadStockShopCtl(), stock_sizes:()=>loadStockSizes(), stock_sell:()=>loadStockSell(),
+  shop_item_cat:()=>loadShopCat(), shop_item_meta:()=>loadShopMeta(), shop_stock_ids:()=>loadShopStockIds(), inv_categories:()=>loadInvCats(),
+  stock_order:()=>loadStockOrder(), flower_std:()=>loadFlowerStdSB(), cake_suppliers:()=>loadCakeSuppliers() };
+function _onSettingBc(key){
+  const f=_SETTING_LOADERS[key]; if(!f){ if(key==='removed_items'){ _bcPendOther=true; clearTimeout(_bcFlushTimer); _bcFlushTimer=setTimeout(_bcFlush,600); } return; }
+  Promise.resolve().then(f).then(()=>{
+    if(document.getElementById('pg-stock')?.classList.contains('on')){ if(typeof renderInventory==='function') renderInventory(); if(typeof renderRecipes==='function') renderRecipes(); }
+    if(typeof _stkRefresh==='function') _stkRefresh();
+  }).catch(_=>{});
+}
 function _recRefreshUI(){
   if(document.getElementById('pg-stock')?.classList.contains('on') && typeof renderRecipes==='function') renderRecipes();
   if(typeof _recViewId!=='undefined' && _recViewId && document.getElementById('m-recview')?.classList.contains('on')){ const r=RECIPES.find(x=>x.id===_recViewId), el=document.getElementById('recview-body'); if(r&&el&&typeof _recView==='function') el.innerHTML=_recView(r); }
@@ -3049,7 +3061,8 @@ document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState=
 let FLOWER_STD = {};   // { [productNameLower]: { name, flowers:[{name,qty,unit}], updatedAt, by } }
 function loadFlowerStd(){ try{ FLOWER_STD = JSON.parse(localStorage.getItem('flori-flower-std')||'{}')||{}; }catch(e){ FLOWER_STD={}; } }
 async function loadFlowerStdSB(){ if(!hasSB()) return; try{ const v=await sbGetVal('flower_std'); let o=v?((typeof v==='string')?JSON.parse(v):v):null; if(o&&typeof o==='object'&&!Array.isArray(o)){ FLOWER_STD=o; try{ _lsSet('flori-flower-std',JSON.stringify(o)); }catch(_){} } }catch(_){} }
-function saveFlowerStd(){ try{ _lsSet('flori-flower-std',JSON.stringify(FLOWER_STD)); }catch(_){} if(hasSB()) sbSet('flower_std', JSON.stringify(FLOWER_STD)); }
+// One product's standard at a time, merged into the stored blob (never the whole local copy).
+function saveFlowerStd(k){ try{ _lsSet('flori-flower-std',JSON.stringify(FLOWER_STD)); }catch(_){} if(k!=null) _blobPatch('flower_std', k, FLOWER_STD[k]); }
 const _fstdKey = s => String(s||'').trim().toLowerCase();
 function _flowerStdFor(name){ const e=FLOWER_STD[_fstdKey(name)]; return (e&&Array.isArray(e.flowers)&&e.flowers.length)?e.flowers:null; }
 function _orderProducts(o){ const its=(o&&o.lineItems&&o.lineItems.length)?o.lineItems.map(i=>i&&i.title):[o&&o.product]; return [...new Set(its.map(t=>String(t||'').trim()).filter(Boolean))]; }
@@ -10673,6 +10686,7 @@ function subscribeBroadcast(){
           else if(d.t==='invoice'){ if(_dpId && shopId(_dpId)===String(d.id)) _dpInvStatus(_dpId); return; }
           else if(d.t==='po'){ _poOnBc(d); return; }
           else if(d.t==='recipes'){ loadRecipesSB().then(_recRefreshUI); return; }
+          else if(d.t==='setting'){ _onSettingBc(d.key); return; }
           else if(d.t==='purmeta'){ _purMetaLoad().then(()=>{ const p=document.getElementById('stock-pane-pur'); if(p && p.style.display!=='none') renderPurchase(); }); return; }
           else if(d.t) _bcPendOther=true;
           clearTimeout(_bcFlushTimer);
@@ -12995,7 +13009,9 @@ function _drvRouteBlock(rt){
 const _CAKE_SUP_DEFAULT = [{name:'Cake By Me',address:''},{name:'Bite Sensation',address:''}];
 let CAKE_SUPPLIERS = (function(){ try{ const v=JSON.parse(localStorage.getItem('flori-cake-sup')||'null'); if(Array.isArray(v)&&v.length) return v; }catch(_){} return _CAKE_SUP_DEFAULT.map(s=>({...s})); })();
 async function loadCakeSuppliers(){ if(!hasSB()) return; try{ const v=await sbGetVal('cake_suppliers'); let arr=v?((typeof v==='string')?JSON.parse(v):v):null; if(Array.isArray(arr)&&arr.length){ CAKE_SUPPLIERS=arr; try{ _lsSet('flori-cake-sup',JSON.stringify(arr)); }catch(_){} } }catch(_){} }
-function saveCakeSuppliers(){ try{ _lsSet('flori-cake-sup',JSON.stringify(CAKE_SUPPLIERS)); }catch(_){} if(hasSB()) sbSet('cake_suppliers', JSON.stringify(CAKE_SUPPLIERS)); }
+function saveCakeSuppliers(){ try{ _lsSet('flori-cake-sup',JSON.stringify(CAKE_SUPPLIERS)); }catch(_){}
+  const mine=CAKE_SUPPLIERS.map(s=>({...s}));
+  _settingPatch('cake_suppliers', a=>{ if(!Array.isArray(a)) a=[]; mine.forEach(s=>{ const x=a.find(y=>y.name===s.name); if(x) Object.assign(x,s); else a.push(s); }); return a; }, ()=>[]); }
 function _fillCakeSupplier(sel){
   const el=document.getElementById('cake-supplier'); if(!el) return;
   el.innerHTML = CAKE_SUPPLIERS.map(s=>'<option value="'+esc(s.name)+'"'+(s.name===sel?' selected':'')+'>'+esc(s.name)+'</option>').join('')
@@ -16080,7 +16096,7 @@ function _recipeSetAsStd(){
   document.querySelectorAll('.recipe-row').forEach(r=>{ const name=r.querySelector('.recipe-flower-name')?.value.trim()||''; const qty=parseInt(r.querySelector('.recipe-qty')?.value)||1; const unit=r.querySelector('.recipe-unit')?.value||'stems'; if(name) flowers.push(_recipeRowLink(r,{name,qty,unit})); });
   if(!flowers.length){ toast('Add flowers first'); return; }
   FLOWER_STD[_fstdKey(prim)] = { name:prim, flowers, updatedAt:new Date().toISOString(), by:(currentUserName||'') };
-  saveFlowerStd();
+  saveFlowerStd(_fstdKey(prim));
   _recipeFromStd=false; _renderRecipeStdBanner(o);
   toast('✓ Standard saved for '+prim);
 }
