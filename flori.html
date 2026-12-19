@@ -2536,6 +2536,7 @@ async function syncOrders() {
     });
     _dropSupersededManualOrders();   // clear manual-draft ghosts once the real Shopify order exists
     if (_ovOk) saveOrders(null, new Set(shopify.map(o => shopId(o.id))));   // only what this sync fetched
+    if (_ovOk) _ordSyncedAt = Date.now();
     else { console.warn('[sync] clobber guard incomplete — bulk save SKIPPED this round'); toast('⚠ Sync read failed — changes not written this round'); }
     rehydrateOrders();
     const now = new Date().toLocaleTimeString('en-MY',{hour:'2-digit',minute:'2-digit'});
@@ -2546,7 +2547,7 @@ async function syncOrders() {
   } catch(e) { setPill('Sync failed'); toast('⚠ ' + (e.message || 'Sync failed')); if (/sign in|登录|401/i.test(e.message||'')) _ensureSignedIn(); }
   // Single paint for the whole refresh chain. On failure this still renders the
   // Supabase data a skipRender loadFromSupabase loaded silently just before.
-  finally { if(typeof _applyBOM==='function')_applyBOM(); renderAll(); ico.classList.remove('spin'); }
+  finally { if(typeof _applyBOM==='function')_applyBOM(); renderAll(); ico.classList.remove('spin'); if(typeof _recShopSoon==='function') _recShopSoon(4000); }
 }
 
 /* ─── Data stores ────────────────────────────────────────────── */
@@ -2858,7 +2859,7 @@ function _autoDup(moves, mv){
   return (moves||[]).some(m => m && m.type==='auto' && !m.recon && String(m.orderId)===String(mv.orderId)
     && ((mv.rkey && m.rkey===mv.rkey) || (mv.rkey && m.rkey && _autoRoute(m.rkey)!==_autoRoute(mv.rkey) && (m.size||'')===(mv.size||''))));
 }
-function _invSaveDelta(item, ops){ if(!item) return Promise.resolve(); return _invQueue(item.id, ()=>_invSaveDeltaNow(item, ops)); }
+function _invSaveDelta(item, ops){ if(!item) return Promise.resolve(); if(typeof _recShopSoon==='function') _recShopSoon(5000); return _invQueue(item.id, ()=>_invSaveDeltaNow(item, ops)); }
 async function _invSaveDeltaNow(item, ops){
   _lsSetLean('flori-inventory', INVENTORY);
   if(!hasSB()) return;
@@ -2898,7 +2899,7 @@ async function _invSaveDeltaNow(item, ops){
 //              variant of an item that was a single count until now (it takes that count)
 const _INV_META=['name','cat','unit','untracked','sku','family','color','size','price','reorder','notes','photo','linked','sell'];
 let _invMetaChain=Promise.resolve();
-function _invSaveMeta(item, o){ if(!item) return Promise.resolve(); _invMetaChain=_invQueue(item.id, ()=>_invSaveMetaNow(item, o||{})).catch(e=>console.warn('inventory meta save', e&&e.message)); return _invMetaChain; }
+function _invSaveMeta(item, o){ if(!item) return Promise.resolve(); if(typeof _recShopSoon==='function') _recShopSoon(5000); _invMetaChain=_invQueue(item.id, ()=>_invSaveMetaNow(item, o||{})).catch(e=>console.warn('inventory meta save', e&&e.message)); return _invMetaChain; }
 async function _invSaveMetaNow(item, o){
   _lsSetLean('flori-inventory', INVENTORY);
   if(!hasSB()) return;
@@ -3186,6 +3187,45 @@ function _recMake(r){
     const k=Math.max(0, Math.floor((+st.qty||0)/(+c.qty||1))); if(k<n){ n=k; short=c.name; }
   });
   return n===Infinity ? null : { n, short };
+}
+// ── Shopify stock = "can make" for CNY 2027 designs ──────────────────────────────
+// Each variant's available count on Shopify is set to what current stock can make (every
+// tracked material: flowers, boxes, vases). Only pushed right after an order sync, when every
+// Shopify order is already deducted from the materials, so a new order is never added back
+// (no oversell). A stock change on this device asks for a fresh sync first if the last is old.
+let _ordSyncedAt=0, _recShopBusy=false, _recShopTimer=null, _recShopSyncAsk=0;
+function _recAutoShop(r){ return /^CNY 2027 \| /.test(String(r&&r.name||'')); }
+function _recShopSoon(ms){ clearTimeout(_recShopTimer); _recShopTimer=setTimeout(_recShopPush, ms||3000); }
+async function _recShopPush(){
+  if(_recShopBusy || typeof hasSB!=='function' || !hasSB() || typeof shopifyGQL!=='function' || !currentUser) return;
+  const recs=(typeof RECIPES!=='undefined'?RECIPES:[]).filter(_recAutoShop); if(!recs.length) return;
+  if(Date.now()-_ordSyncedAt>180000){
+    if(Date.now()-_recShopSyncAsk>120000){ _recShopSyncAsk=Date.now(); try{ syncOrders(); }catch(_){} }
+    return;
+  }
+  _recShopBusy=true;
+  try{
+    const q='('+recs.map(r=>'title:'+JSON.stringify(r.name)).join(' OR ')+')';
+    const d=await shopifyGQL('query($q:String!){ products(first:50, query:$q){ nodes{ title variants(first:20){ nodes{ title inventoryQuantity inventoryItem{ id tracked } } } } } }', { q });
+    const prods=(d&&d.products&&d.products.nodes)||[], quantities=[], log=[];
+    recs.forEach(r=>{
+      const p=prods.find(x=>String(x.title||'').trim()===String(r.name).trim()); if(!p) return;
+      (p.variants.nodes||[]).forEach(v=>{
+        if(!v.inventoryItem || !v.inventoryItem.tracked) return;
+        const vt=v.title==='Default Title'?'':v.title;
+        const mk=_recMake({ components:(r.components||[]).filter(c=>_variantFits(vt, c.forVariant)) }); if(!mk) return;
+        if(mk.n!==v.inventoryQuantity){ quantities.push({ inventoryItemId:v.inventoryItem.id, quantity:mk.n }); log.push(r.name+(vt?' / '+vt:'')+': '+v.inventoryQuantity+' -> '+mk.n); }
+      });
+    });
+    if(!quantities.length) return;
+    const locId=await _shopLocation(); if(!locId) return;
+    const m=`mutation($input: InventorySetQuantitiesInput!){ inventorySetQuantities(input:$input) @idempotent(key:"${_idemKey()}"){ userErrors{ field message } } }`;
+    const vars={ input:{ reason:'correction', name:'available', quantities:quantities.map(x=>({ ...x, locationId:locId, changeFromQuantity:null })) } };
+    const run=async refresh=>{ const res=await shopifyGQL(m, vars, { apiVersion:SHOP_INV_API, refreshToken:!!refresh }); const ue=(res.inventorySetQuantities&&res.inventorySetQuantities.userErrors)||[]; if(ue.length) throw new Error(ue.map(e=>e.message).join('; ')); };
+    try{ await run(false); }catch(e1){ if(!/access denied|access scope|write_inventory|not approved/i.test(e1&&e1.message||'')) throw e1; await run(true); }
+    console.log('[can make → Shopify]', log.join(' | '));
+  }catch(e){ console.warn('can make → Shopify failed', e&&e.message); }
+  finally{ _recShopBusy=false; }
 }
 function _recOpenSet(){ try{ const a=JSON.parse(localStorage.getItem('bf-rec-open')||'null'); return Array.isArray(a)?new Set(a):null; }catch(_){ return null; } }
 function recToggleGrp(k, first){
@@ -7158,7 +7198,8 @@ function _stkSizesHTML(i){
 // variant is set to ITS size's qty; a legacy single-count item sets item.qty on all
 // its links. `sizeId` (optional) limits to one size's links.
 function _stockShopTargets(item, sizeId){
-  const links=stockCtl(item.id); const out=[];
+  const _auto=new Set((typeof RECIPES!=='undefined'?RECIPES:[]).filter(_recAutoShop).map(r=>String(r.name).trim()));
+  const links=stockCtl(item.id).filter(l=>!_auto.has(String(l.productTitle||'').trim())); const out=[];
   if(itemHasSizes(item)){
     links.forEach(l=>{
       if(sizeId && (l.sizeId||null)!==sizeId) return;
