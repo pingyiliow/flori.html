@@ -7061,6 +7061,8 @@ function _stkSizesHTML(i){
     const lowAt=(sz.reorder!=null&&sz.reorder!=='')?sz.reorder:((i.reorder!=null&&i.reorder!=='')?i.reorder:INV_LOW);
     const low=q<=lowAt, out=q<=0;
     const links=stockCtlForSize(i.id, sz.id);
+    const _lt=new Set(links.map(l=>String(l.productTitle||'').trim()));
+    const recs=(typeof RECIPES!=='undefined'?RECIPES:[]).filter(r=>!_lt.has(String(r.name||'').trim()) && (r.components||[]).some(c=>c.mid===i.id && c.sid===sz.id));
     h+='<div class="skv-szrow">'
       +'<div class="skv-szhd">'
         +'<div style="min-width:0;flex:1"><div class="skv-szname2">'+esc(sz.label||'—')+(low?' <span class="skv-szlow">'+(zh?'低':'Low')+'</span>':'')+'</div>'+(sz.measure?'<div class="skv-szmeas">'+esc(sz.measure)+'</div>':'')+_szPriceLine(sz,zh)+'</div>'
@@ -7070,6 +7072,7 @@ function _stkSizesHTML(i){
       +'<div class="skv-szused">'
         +'<span class="skv-szul">'+(zh?'用于':'Used in')+'</span>'
         + links.map(l=>'<span class="skv-chip"><span class="skv-dot" style="background:#244E8C"></span>'+esc(l.productTitle||'')+(l.value&&l.value!=='all'?' <span style="font-size:9px;color:var(--c-muted)">'+esc(l.value)+'</span>':'')+'</span>').join('')
+        + recs.map(r=>{ const c=r.components.find(x=>x.mid===i.id && x.sid===sz.id); return '<button type="button" class="skv-chip skv-recchip" onclick="event.stopPropagation();closeModal(\'m-stkview\');openRecipeView(\''+r.id+'\')"><span class="skv-dot"></span>'+esc(String(r.name||'').replace(/^.+? \| /,''))+' <span class="skv-recq">×'+(c.qty||1)+'</span></button>'; }).join('')
         + '<button class="skv-szadd" onclick="openStkCtl(\''+i.id+'\',\''+sz.id+'\')">'+(links.length?(zh?'管理':'Manage'):('+ '+(zh?'加产品':'Add')))+'</button>'
       +'</div>'
       + (out&&links.length?'<div class="skv-szwarn">'+di('warn',12)+' '+(zh?('0 时这 '+links.length+' 个产品在 Shopify 显示缺货'):('At 0 these '+links.length+' product'+(links.length>1?'s':'')+' go out of stock'))+'</div>':'')

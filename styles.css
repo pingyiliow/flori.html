@@ -1435,6 +1435,11 @@ s.was{color:var(--c-muted);font-weight:400;margin-right:4px}
 .rec-card{background:none;border:0;border-bottom:1px solid var(--c-border);border-radius:0;padding:12px 0;margin:0;gap:12px;box-shadow:none;cursor:pointer;transition:background-color .14s}
 .rec-card:hover{background:color-mix(in oklab,var(--color-paper-2) 60%,transparent);border-color:var(--c-border)}
 .rec-nm{font-weight:600;font-size:15px}
+.skv-recchip{font-family:inherit;cursor:pointer;border:1px solid var(--c-border);background:var(--c-surface);color:var(--c-text)}
+.skv-recchip .skv-dot{background:var(--color-accent)}
+.skv-recchip:hover{border-color:var(--color-accent)}
+.skv-recchip:focus-visible{outline:2px solid var(--color-accent);outline-offset:1px}
+.skv-recq{font-family:var(--font-num);font-size:10px;color:var(--c-muted)}
 .rec-mat{justify-content:flex-start}
 .rec-mat .skv-vn{flex:1;min-width:0}
 .rec-mat.tap{cursor:pointer}
