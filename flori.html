@@ -2982,7 +2982,22 @@ let RECIPES = [];
 let _recBase=new Map(), _recLoadedAt=0, _recSaveChain=Promise.resolve();
 const _recSnap=arr=>new Map((arr||[]).filter(r=>r&&r.id).map(r=>[r.id, JSON.stringify(r)]));
 function loadRecipes(){ try{ RECIPES = JSON.parse(localStorage.getItem('flori-recipes')||'[]'); }catch(e){ RECIPES=[]; } _recBase=_recSnap(RECIPES); }
-async function loadRecipesSB(){ if(!hasSB()) return; try{ await _recSaveChain; const v=await sbGetVal('recipes'); let arr=v?((typeof v==='string')?JSON.parse(v):v):null; if(Array.isArray(arr)){ RECIPES=arr; _recBase=_recSnap(arr); _recLoadedAt=Date.now(); try{ _lsSet('flori-recipes',JSON.stringify(arr)); }catch(_){} if(_recDedupe()) saveRecipes(); } }catch(_){} }
+async function loadRecipesSB(){ if(!hasSB()) return; try{ await _recSaveChain; const v=await sbGetVal('recipes'); let arr=v?((typeof v==='string')?JSON.parse(v):v):null; if(Array.isArray(arr)){ _recRescue(RECIPES, arr); RECIPES=arr; _recBase=_recSnap(arr); _recLoadedAt=Date.now(); try{ _lsSet('flori-recipes',JSON.stringify(arr)); }catch(_){} if(_recDedupe()) saveRecipes(); } }catch(_){} }
+// Before this device's own copy is replaced by the server list, keep it on the server when it
+// holds designs the server lacks or has different (recovery after an old device overwrote the list).
+function _recRescue(local, srv){
+  try{
+    if(!Array.isArray(local) || !local.length) return;
+    const sm=new Map((srv||[]).map(r=>[r&&r.id, JSON.stringify(r)]));
+    const diff=local.filter(r=>r&&r.id && sm.get(r.id)!==JSON.stringify(r)).length;
+    if(diff<2) return;
+    let h=0; const s=JSON.stringify(local); for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0;
+    const sig='bf-rec-bak-'+(h>>>0).toString(36); if(localStorage.getItem(sig)) return;
+    const who=(typeof currentUser!=='undefined' && currentUser && (currentUser.name||currentUser.email))||'';
+    sbSet('recipes_bak_'+Date.now().toString(36), JSON.stringify({ at:new Date().toISOString(), who, ua:navigator.userAgent.slice(0,120), n:local.length, diff, list:local }));
+    localStorage.setItem(sig,'1');
+  }catch(_){}
+}
 function _recLinkId(title){ let h=0; const s=String(title||'').trim(); for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return 'rec-l-'+(h>>>0).toString(36); }
 // One recipe per design name: fold same-name copies into the one with the most materials.
 function _recDedupe(){
