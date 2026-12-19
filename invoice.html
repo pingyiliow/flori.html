@@ -47,6 +47,7 @@ button{background:none;border:0;cursor:pointer}
 .ff.wide{grid-column:1/-1}
 .ff textarea{resize:vertical;line-height:1.4}
 .fb{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.cfm{grid-column:1/-1;margin:0;font-size:14px;color:var(--color-ink)}
 
 .msg{max-width:520px;margin:64px auto;padding:0 20px}
 .msg h1{font-family:var(--font-display);font-weight:400;font-size:32px;line-height:1.1}
@@ -137,13 +138,13 @@ td.u,td.a{width:110px;white-space:nowrap}
   const T = {
     en: { pdf:'Download PDF', making:'Preparing PDF', edit:'Email invoice', billto:'Bill to (person or company)', attn:'Attn', phone:'Phone', addr:'Billing address', email:'Email the invoice to',
       send:'Send invoice', save:'Save', cancel:'Cancel', sending:'Sending', sentTo:'Invoice emailed to ', lockedMsg:'Billing details are confirmed. To change them, contact us on WhatsApp.',
-      confirm:'The billing details cannot be changed after the invoice is sent. Send it to ', saved:'Saved', err:'Something went wrong. Please try again.', emailErr:'The email could not be sent. Please check the address and try again.',
+      confirm:'The billing details cannot be changed after the invoice is sent. Send it to ', go:'Confirm and send', saved:'Saved', err:'Something went wrong. Please try again.', emailErr:'The email could not be sent. Please check the address and try again.',
       needName:'Fill in who to bill', needEmail:'Fill in a valid email', locked:'These details are already confirmed', wa:'WhatsApp us',
       h404:'Invoice not found', p404:'This invoice link is not valid. Please contact us on WhatsApp.', hready:'Invoice not ready yet', pready:'Your invoice will be ready once your order is confirmed.',
       hcancel:'Order cancelled', pcancel:'This order was cancelled, so there is no invoice for it.' },
     zh: { pdf:'下载 PDF', making:'正在生成 PDF', edit:'发票发送到邮箱', billto:'账单抬头（个人或公司）', attn:'收件人 (Attn)', phone:'电话', addr:'账单地址', email:'发票发送至邮箱',
       send:'发送发票', save:'保存', cancel:'取消', sending:'发送中', sentTo:'发票已发送至 ', lockedMsg:'账单资料已确认。如需更改，请通过 WhatsApp 联系我们。',
-      confirm:'发票发送后账单资料将无法更改。确定发送至 ', saved:'已保存', err:'出了点问题，请再试一次。', emailErr:'邮件发送失败，请检查邮箱地址后再试。',
+      confirm:'发票发送后账单资料将无法更改。确定发送至 ', go:'确认发送', saved:'已保存', err:'出了点问题，请再试一次。', emailErr:'邮件发送失败，请检查邮箱地址后再试。',
       needName:'请填写账单抬头', needEmail:'请填写有效的邮箱', locked:'资料已确认，无法更改', wa:'WhatsApp 我们',
       h404:'找不到发票', p404:'此发票链接无效，请通过 WhatsApp 联系我们。', hready:'发票尚未准备好', pready:'订单确认后即可下载发票。',
       hcancel:'订单已取消', pcancel:'此订单已取消，因此没有发票。' },
@@ -152,7 +153,7 @@ td.u,td.a{width:110px;white-space:nowrap}
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const rm = n => 'RM ' + (Number(n) || 0).toFixed(2);
   const app = document.getElementById('app');
-  let D = null, formOpen = false;
+  let D = null, formOpen = false, armed = false;
   let toastT; const toast = m => { const e = document.getElementById('toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 3200); };
   async function api(body){
     try { const r = await fetch('/api/geo', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ ...ACCESS, ...(staffTok ? { authToken: staffTok } : {}), ...body }) });
@@ -202,13 +203,15 @@ td.u,td.a{width:110px;white-space:nowrap}
         + ff('name', t('billto'), b.name, 'autocomplete="organization"', true) + ff('attn', t('attn'), b.attn, 'autocomplete="name"')
         + ff('phone', t('phone'), b.phone, 'inputmode="tel" autocomplete="tel" class="num"') + ff('email', t('email'), d.sentTo || d.email, 'type="email" autocomplete="email"', !d.staff)
         + ff('addr', t('addr'), b.addr, '', false, true, true)
-        + '<div class="fb"><button class="btn" type="submit" id="save">'+esc(t('send'))+'</button><button class="btn ghost" type="button" id="cancel">'+esc(t('cancel'))+'</button></div></form>' : '')
+        + '<p class="cfm" id="cfm" role="status" hidden></p><div class="fb"><button class="btn" type="submit" id="save">'+esc(t('send'))+'</button><button class="btn ghost" type="button" id="cancel">'+esc(t('cancel'))+'</button></div></form>' : '')
       + '<div class="pw">'+sheetHtml(d)+'</div>';
     const pb = document.getElementById('pdf'); if (pb) pb.onclick = downloadPdf;
     document.querySelectorAll('.lang button').forEach(x => x.onclick = () => { lang = x.dataset.l; try { localStorage.setItem('bf-form-lang', lang); } catch (_) {} render(); });
     const e = document.getElementById('edit'), f = document.getElementById('billf');
     if (e) e.onclick = () => { formOpen = !formOpen; f.hidden = !formOpen; e.setAttribute('aria-expanded', formOpen); if (formOpen) document.getElementById('b-name').focus(); };
-    if (f) { document.getElementById('cancel').onclick = () => { formOpen = false; render(); }; f.onsubmit = saveBill; }
+    armed = false;
+    if (f) { document.getElementById('cancel').onclick = () => { formOpen = false; render(); }; f.onsubmit = saveBill;
+      f.oninput = () => { if (!armed) return; armed = false; document.getElementById('cfm').hidden = true; document.getElementById('save').textContent = t('send'); }; }
   }
   async function saveBill(ev){
     ev.preventDefault();
@@ -219,11 +222,11 @@ td.u,td.a{width:110px;white-space:nowrap}
     document.getElementById('w-email').classList.toggle('bad', !D.staff ? !okMail : (!!bill.email && !okMail));
     if (!bill.name) { toast(t('needName')); document.getElementById('b-name').focus(); return; }
     if ((!D.staff && !okMail) || (D.staff && bill.email && !okMail)) { toast(t('needEmail')); document.getElementById('b-email').focus(); return; }
-    if (!D.staff && !confirm(t('confirm') + bill.email + '?')) return;
-    const s = document.getElementById('save'); s.disabled = true; s.textContent = t('sending');
+    const s = document.getElementById('save');
+    if (!D.staff && !armed) { armed = true; const c = document.getElementById('cfm'); c.textContent = t('confirm') + bill.email + '?'; c.hidden = false; s.textContent = t('go'); s.focus(); return; } s.disabled = true; s.textContent = t('sending');
     const r = await api({ mode:'inv-bill', bill });
     if (r.ok) { D = r.j; formOpen = false; render(); toast(r.j.sent ? t('sentTo') + r.j.sentTo : t('saved')); return; }
-    s.disabled = false; s.textContent = t('send');
+    s.disabled = false; s.textContent = t('go');
     if (r.j && r.j.error === 'locked') { await load(); toast(t('locked')); return; }
     toast(r.j && r.j.error === 'email_failed' ? t('emailErr') : t('err'));
   }
