@@ -2976,9 +2976,41 @@ function _invRenderMoves(i){
    auto-deducted (qty per component × order line qty), once per order-line,
    logged with the order number. Stored as a shared settings blob (no new table). */
 let RECIPES = [];
-function loadRecipes(){ try{ RECIPES = JSON.parse(localStorage.getItem('flori-recipes')||'[]'); }catch(e){ RECIPES=[]; } }
-async function loadRecipesSB(){ if(!hasSB()) return; try{ const v=await sbGetVal('recipes'); let arr=v?((typeof v==='string')?JSON.parse(v):v):null; if(Array.isArray(arr)){ RECIPES=arr; try{ _lsSet('flori-recipes',JSON.stringify(arr)); }catch(_){} } }catch(_){} }
-function saveRecipes(){ try{ _lsSet('flori-recipes',JSON.stringify(RECIPES)); }catch(_){} if(hasSB()) sbSet('recipes', JSON.stringify(RECIPES)); }
+// Recipes are one shared settings row. Every save is read-merge-write: only the recipes THIS
+// device changed (vs. the copy it last loaded) go up, so a phone holding an old list can never
+// write it back over newer designs. Each save is broadcast so other devices reload live.
+let _recBase=new Map(), _recLoadedAt=0, _recSaveChain=Promise.resolve();
+const _recSnap=arr=>new Map((arr||[]).filter(r=>r&&r.id).map(r=>[r.id, JSON.stringify(r)]));
+function loadRecipes(){ try{ RECIPES = JSON.parse(localStorage.getItem('flori-recipes')||'[]'); }catch(e){ RECIPES=[]; } _recBase=_recSnap(RECIPES); }
+async function loadRecipesSB(){ if(!hasSB()) return; try{ await _recSaveChain; const v=await sbGetVal('recipes'); let arr=v?((typeof v==='string')?JSON.parse(v):v):null; if(Array.isArray(arr)){ RECIPES=arr; _recBase=_recSnap(arr); _recLoadedAt=Date.now(); try{ _lsSet('flori-recipes',JSON.stringify(arr)); }catch(_){} } }catch(_){} }
+function saveRecipes(){
+  try{ _lsSet('flori-recipes',JSON.stringify(RECIPES)); }catch(_){}
+  if(!hasSB()) return;
+  const dirty=RECIPES.filter(r=>r&&r.id&&_recBase.get(r.id)!==JSON.stringify(r)).map(r=>JSON.parse(JSON.stringify(r)));
+  const live=new Set(RECIPES.map(r=>r&&r.id)); const gone=[..._recBase.keys()].filter(id=>!live.has(id));
+  if(!dirty.length && !gone.length) return;
+  _recBase=_recSnap(RECIPES);
+  _recSaveChain=_recSaveChain.then(async()=>{
+    try{
+      const v=await sbGetVal('recipes'); let srv=v?((typeof v==='string')?JSON.parse(v):v):[]; if(!Array.isArray(srv)) srv=[];
+      const dm=new Map(dirty.map(r=>[r.id,r])), gs=new Set(gone);
+      const out=srv.filter(r=>r&&!gs.has(r.id)).map(r=>dm.has(r.id)?dm.get(r.id):r);
+      const have=new Set(out.map(r=>r.id)); dirty.forEach(r=>{ if(!have.has(r.id)) out.push(r); });
+      await sbSet('recipes', JSON.stringify(out));
+      _bcSend('recipes');
+      // Pick up anything another device saved in the meantime, keeping edits made since.
+      const mine=new Map(RECIPES.map(r=>[r.id,r])), pend=new Set(RECIPES.filter(r=>_recBase.get(r.id)!==JSON.stringify(r)).map(r=>r.id));
+      RECIPES=out.map(r=>pend.has(r.id)&&mine.has(r.id)?mine.get(r.id):r).concat(RECIPES.filter(r=>pend.has(r.id)&&!have.has(r.id)&&!dm.has(r.id)));
+      _recBase=_recSnap(out); pend.forEach(id=>{ if(!out.some(r=>r.id===id)) _recBase.delete(id); });
+      _recLoadedAt=Date.now(); try{ _lsSet('flori-recipes',JSON.stringify(RECIPES)); }catch(_){}
+    }catch(e){ console.warn('saveRecipes', e&&e.message); }
+  });
+}
+function _recRefreshUI(){
+  if(document.getElementById('pg-stock')?.classList.contains('on') && typeof renderRecipes==='function') renderRecipes();
+  if(typeof _recViewId!=='undefined' && _recViewId && document.getElementById('m-recview')?.classList.contains('on')){ const r=RECIPES.find(x=>x.id===_recViewId), el=document.getElementById('recview-body'); if(r&&el&&typeof _recView==='function') el.innerHTML=_recView(r); }
+}
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && hasSB() && _recLoadedAt && Date.now()-_recLoadedAt>600000) loadRecipesSB().then(_recRefreshUI); });
 
 // ── Standard FLOWER recipe per product (the "template") ─────────────────────
 // A product can carry a standard flower recipe. When an order for that product comes in and
@@ -10611,6 +10643,7 @@ function subscribeBroadcast(){
           else if(d.t==='reload'){ _remoteReload(); return; }
           else if(d.t==='invoice'){ if(_dpId && shopId(_dpId)===String(d.id)) _dpInvStatus(_dpId); return; }
           else if(d.t==='po'){ _poOnBc(d); return; }
+          else if(d.t==='recipes'){ loadRecipesSB().then(_recRefreshUI); return; }
           else if(d.t==='purmeta'){ _purMetaLoad().then(()=>{ const p=document.getElementById('stock-pane-pur'); if(p && p.style.display!=='none') renderPurchase(); }); return; }
           else if(d.t) _bcPendOther=true;
           clearTimeout(_bcFlushTimer);
