@@ -2192,7 +2192,7 @@ function _mapShopifyOrder(n){
       const pr = _liProps(e.node.customAttributes); if (pr.length) li.props = pr;
       return li;
     });
-  _shopImgRemember(n.id, n.lineItems.edges.map(e => ({ title: e.node.title, image: e.node.image?.url || null })));
+  _shopImgRemember(n.id, n.lineItems.edges.map(e => ({ title: e.node.title, variantTitle: e.node.variantTitle || null, image: e.node.image?.url || null })));
   _shopPropsRemember(n.id, lineItems);
   _shopSubRemember(n.id, n.lineItems.edges.reduce((sum, e) => { const q = (e.node.currentQuantity != null ? e.node.currentQuantity : e.node.quantity) || 0; return sum + (parseFloat(e.node.originalUnitPriceSet?.shopMoney?.amount) || 0) * q; }, 0));
   // Older drafts carried photos only as one flat 'BloomFlow Photos' order attribute. That
@@ -2356,7 +2356,7 @@ async function syncOrders() {
     // o.lineItems with the stored copy — used to auto-fill a product's photo from
     // Shopify when it has none of its own.
     const shopLineImgs = {};
-    shopify.forEach(o => { shopLineImgs[o.id] = (o.lineItems||[]).map(li => ({ title: li.title, image: li.image||null })); });
+    shopify.forEach(o => { shopLineImgs[o.id] = (o.lineItems||[]).map(li => ({ title: li.title, variantTitle: li.variantTitle||null, image: li.image||null })); });
     // Snapshot the FULL fresh Shopify line items per order before the merges below
     // replace o.lineItems with the stored copy — used to append items added in Shopify.
     const shopLineFull = {};
@@ -2528,8 +2528,22 @@ async function syncOrders() {
     ORDERS.forEach(o => {
       const sl = shopLineImgs[shopId(o.id)]; if (!sl || !Array.isArray(o.lineItems)) return;
       o.lineItems = o.lineItems.map((li, i) => {
-        if (itemPhotos(li).length) return li;   // already has a photo (user or Shopify)
-        const m = (sl[i] && sl[i].title === li.title) ? sl[i] : sl.find(s => s.title === li.title);
+        // Same product can appear twice with different variants (number candle 0 and 7):
+        // match on title AND variant, never title alone.
+        const same = s => s && s.title === li.title && (!li.variantTitle || !s.variantTitle || s.variantTitle === li.variantTitle);
+        const m = same(sl[i]) ? sl[i] : (li.variantTitle ? sl.find(s => same(s) && s.variantTitle === li.variantTitle) : null) || sl.find(same);
+        const ph = itemPhotos(li);
+        if (ph.length) {
+          // Only a Shopify product photo (never a staff upload) is corrected — e.g. the
+          // other variant's photo copied in by the old title-only match.
+          const onlyShop = ph.length === 1 && ph[0] === li.image && /cdn\.shopify\.com/.test(li.image);
+          if (onlyShop && m && m.image && m.image !== li.image && li.variantTitle && m.variantTitle === li.variantTitle) {
+            const nl = { ...li, image: m.image }; if (Array.isArray(nl.images)) nl.images = [m.image];
+            if (o.image === li.image) o.image = null;
+            return nl;
+          }
+          return li;
+        }
         return (m && m.image) ? { ...li, image: m.image } : li;
       });
       if (!o.image) o.image = (o.lineItems.find(i => itemPhotos(i).length)||{}).image || null;
@@ -4046,7 +4060,8 @@ function _shopImgMap(){
 }
 function _shopImgRemember(id, items){
   const m = _shopImgMap(), e = {};
-  (items||[]).forEach(li => { if (li && li.title && li.image) e[li.title] = li.image; });
+  // Keyed by title + variant, so two variants of one product keep their own photos.
+  (items||[]).forEach(li => { if (li && li.title && li.image) e[_shopImgKey(li)] = li.image; });
   if (!Object.keys(e).length) return;
   const k = shopId(id);
   if (JSON.stringify(m[k]) === JSON.stringify(e)) return;
@@ -4068,12 +4083,15 @@ function _shopPropsRemember(id, items){
   const e = {}; (items||[]).forEach(li => { if (li && li.title && li.props && li.props.length) e[li.title] = li.props; });
   if (Object.keys(e).length) _SHOPPROPS[shopId(id)] = e; else delete _SHOPPROPS[shopId(id)];
 }
+function _shopImgKey(li){ return li.variantTitle ? li.title + '\u0001' + li.variantTitle : li.title; }
 function _shopImgApply(){
   const m = _shopImgMap();
   ORDERS.forEach(o => {
     const e = m[shopId(o.id)]; if (!e || !Array.isArray(o.lineItems)) return;
     let hit = false;
-    o.lineItems.forEach(li => { if (li && !li.image && !(li.images && li.images.length) && !li.imgCleared && e[li.title]) { li.image = e[li.title]; hit = true; } });
+    o.lineItems.forEach(li => { if (!li || li.image || (li.images && li.images.length) || li.imgCleared) return;
+      const src = e[_shopImgKey(li)] || (li.variantTitle ? null : e[li.title]);
+      if (src) { li.image = src; hit = true; } });
     if (hit && !o.image) { const c = o.lineItems.find(i => itemPhotos(i).length); if (c) o.image = itemPhotos(c)[0]; }
   });
   ORDERS.forEach(o => {
