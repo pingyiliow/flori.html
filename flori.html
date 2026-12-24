@@ -9387,14 +9387,24 @@ function shopProdSearch(q, target){
       const STOP = new Set(['of','the','a','an','and','for','with','to','in']);
       const keys = words.filter(w=>w.length>1 && !STOP.has(w)); const tw = keys.length ? keys : words;
       const fields = `id title status featuredImage{ url } variants(first:30){ edges { node { id title price image{ url } } } }`;
-      const ask = qq => shopifyGQL(`{ products(first:15, query:${JSON.stringify(qq)}, sortKey:RELEVANCE) { edges { node { ${fields} } } } }`).then(d=>(d.products?.edges||[]).map(e=>e.node)).catch(e=>{ _err=e; return null; });
+      const ask = (qq,n,f) => shopifyGQL(`{ products(first:${n||15}, query:${JSON.stringify(qq)}, sortKey:RELEVANCE) { edges { node { ${f||fields} } } } }`).then(d=>(d.products?.edges||[]).map(e=>e.node)).catch(e=>{ _err=e; return null; });
       let _err=null;
-      const [byTitle, byAny] = await Promise.all([tw.length ? ask(tw.map(w=>`title:*${w}*`).join(' AND ')) : Promise.resolve([]), ask(q)]);
-      if(byTitle===null && byAny===null) throw (_err || new Error('error'));
-      const seen = new Set(), prods = [];
-      (byTitle||[]).concat(byAny||[]).forEach(p=>{ if(p && !seen.has(p.id)){ seen.add(p.id); prods.push(p); } });
-      const ql = q.toLowerCase(), score = p => { const t=String(p.title||'').toLowerCase(); return (t===ql?100:0) + (t.includes(ql)?50:0) + tw.filter(w=>t.includes(w)).length*10 + (p.status==='ACTIVE'?5:0); };
-      prods.map((p,i)=>({p,i,s:score(p)})).sort((a,b)=>b.s-a.s||a.i-b.i).slice(0,12).forEach(({p})=>{ const pimg=p.featuredImage?.url||null; const st=p.status&&p.status!=='ACTIVE'?(p.status==='DRAFT'?'Draft':'Archived'):''; (p.variants?.edges||[]).forEach(ve=>{ const v=ve.node; const label=(v.title&&v.title!=='Default Title')?`${p.title} – ${v.title}`:p.title; rows.push({ label, price:v.price, variantId:v.id, image:(v.image?.url)||pimg||null, st }); }); });
+      // Title matches: up to 100 names only (cheap), so a product past the first page of a
+      // common word ("Mirror Mirror" is ~20th of everything with "mirror") is still ranked;
+      // plus an exact-title ask. Full details are fetched only for the top 12.
+      const uw=[...new Set(tw)], exact=q.replace(/["\\]/g,'').trim();
+      const [byTitle, byAny, byExact] = await Promise.all([
+        uw.length ? ask(uw.map(w=>`title:*${w}*`).join(' AND '), 100, 'id title status') : Promise.resolve([]),
+        ask(q),
+        exact ? ask('title:"'+exact+'"', 5) : Promise.resolve([])]);
+      if(byTitle===null && byAny===null && byExact===null) throw (_err || new Error('error'));
+      const seen = new Map(), prods = [];
+      (byExact||[]).concat(byAny||[], byTitle||[]).forEach(p=>{ if(!p) return; const had=seen.get(p.id); if(!had){ seen.set(p.id,p); prods.push(p); } else if(!had.variants && p.variants) Object.assign(had,p); });
+      const ql = q.toLowerCase().replace(/\s+/g,' '), score = p => { const t=String(p.title||'').toLowerCase(); return (t===ql?100:0) + (t.includes(ql)?50:0) + uw.filter(w=>t.includes(w)).length*10 + (p.status==='ACTIVE'?5:0); };
+      const top = prods.map((p,i)=>({p,i,s:score(p)})).sort((a,b)=>b.s-a.s||a.i-b.i).slice(0,12).map(x=>x.p);
+      const need = top.filter(p=>!p.variants).map(p=>p.id);
+      if(need.length){ try{ const d=await shopifyGQL('query($ids:[ID!]!){ nodes(ids:$ids){ ... on Product { '+fields+' } } }', { ids:need }); (d.nodes||[]).forEach(n=>{ const p=n&&top.find(x=>x.id===n.id); if(p) Object.assign(p,n); }); }catch(_){} }
+      top.filter(p=>p.variants).forEach(p=>{ const pimg=p.featuredImage?.url||null; const st=p.status&&p.status!=='ACTIVE'?(p.status==='DRAFT'?'Draft':'Archived'):''; (p.variants?.edges||[]).forEach(ve=>{ const v=ve.node; const label=(v.title&&v.title!=='Default Title')?`${p.title} – ${v.title}`:p.title; rows.push({ label, price:v.price, variantId:v.id, image:(v.image?.url)||pimg||null, st }); }); });
     } catch(err){ box.innerHTML=`<div style="padding:8px 12px;font-size:11px;color:var(--c-red)">Search failed: ${esc(err.message||'error')}</div>`; box.style.display=''; return; }
     _shopProdResults=rows;
     if(!rows.length){ box.innerHTML='<div style="padding:8px 12px;font-size:11px;color:var(--c-muted)">No products found — type the name to add a custom item</div>'; box.style.display=''; return; }
