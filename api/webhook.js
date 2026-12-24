@@ -351,7 +351,7 @@ async function sendOrderConfirmed(sb, order, fuId, info) {
   let btn = '';
   if (fu) {
     let tok = String(fu.form_token || '');
-    if (!/^[a-f0-9]{32,64}$/.test(tok)) {
+    if (!/^[A-Za-z0-9]{10,64}$/.test(tok)) {
       tok = crypto.randomBytes(16).toString('hex');
       const { error } = await sb.from('followups').update({ form_token: tok }).eq('id', fu.id);
       if (error) tok = '';

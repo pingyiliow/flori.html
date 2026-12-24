@@ -86,7 +86,8 @@ async function svc(path, opts) {
 }
 async function formRow(t) {
   t = String(t || '');
-  if (!SB_SVC || !/^[a-f0-9]{32,64}$/.test(t)) return null;
+  // Old links: 32 hex. New links: 10 letters/digits (short to read in WhatsApp, still unguessable).
+  if (!SB_SVC || !/^[A-Za-z0-9]{10,64}$/.test(t)) return null;
   const { ok, j } = await svc('followups?form_token=eq.' + t + '&select=*');
   return (ok && Array.isArray(j) && j[0]) || null;
 }
@@ -116,7 +117,22 @@ function formPublic(row) {
     addr: row.addr || '', deliveryInstr: row.delivery_instr || '', cardMsg: row.card_msg || '', custNote: row.cust_note || '',
     items, amount: Number(row.amount) || 0, deliveryFee: Number(row.delivery_fee) || 0,
     paid: row.payment === 'paid', slip: !!row.pay_slip, orderNo: row.order_no || '', feeAuto: feeAuto(row),
+    // The customer's own receipts (thumbnails on the pay page; removable until paid).
+    slips: String(row.pay_slip || '').split(/\s+/).filter(u => /^https:\/\//.test(u)).slice(-10),
   };
+}
+// Where the order is now, for the customer's tracking view: read from the Shopify order the
+// entry became (BloomFlow's orders row). Staff names are never sent.
+async function orderTrack(row) {
+  const n = String(row.order_no || '').replace(/\D/g, '');
+  if (!n) return null;
+  const { ok, j } = await svc('orders?name=in.(' + encodeURIComponent('"#' + n + '","' + n + '"') + ')&select=type,fulfilled,fulfilled_at,delivered_at,otw_at,ready,ready_at,designer,proof_photo,proof_photos,created_at&limit=1');
+  const o = ok && Array.isArray(j) && j[0];
+  if (!o) return null;
+  let pp = o.proof_photos; if (typeof pp === 'string') { try { pp = JSON.parse(pp); } catch (_) { pp = null; } }
+  const photos = (Array.isArray(pp) && pp.length ? pp : (o.proof_photo ? [o.proof_photo] : [])).filter(u => /^https:\/\//.test(String(u))).slice(0, 4);
+  return { pickup: o.type === 'pickup', confirmedAt: o.created_at || null, prep: !!(o.designer || o.ready || o.otw_at || o.fulfilled),
+    ready: !!o.ready, readyAt: o.ready_at || null, otwAt: o.otw_at || null, done: !!o.fulfilled, doneAt: o.delivered_at || o.fulfilled_at || null, photos };
 }
 // Tell the staff app something changed (same broadcast channel the app uses).
 async function pingStaff() {
@@ -130,7 +146,10 @@ async function formHandler(body, res) {
   const row = await formRow(body.t);
   if (!row) return res.status(404).json({ error: 'not_found' });
   const st = formState(row);
-  if (body.mode === 'form-get') return res.status(200).json({ ...formPublic(row), holidays: await holidays() });
+  if (body.mode === 'form-get') {
+    const [hol, track] = await Promise.all([body.lite ? Promise.resolve(undefined) : holidays(), orderTrack(row).catch(() => null)]);
+    return res.status(200).json({ ...formPublic(row), holidays: hol, track });
+  }
   if (st !== 'open') return res.status(409).json({ error: st });
   if (body.mode === 'form-fee') {
     if (!feeAuto(row)) return res.status(200).json({ fixed: true, fee: Number(row.delivery_fee) || 0 });
@@ -172,6 +191,15 @@ async function formHandler(body, res) {
     if (!ok) return res.status(500).json({ error: 'save_failed' });
     await pingStaff();
     return res.status(200).json(formPublic({ ...row, ...patch }));
+  }
+  if (body.mode === 'form-slip' && body.remove) {
+    // A receipt uploaded by mistake: the customer can take it off until the payment is verified.
+    if (row.payment === 'paid') return res.status(409).json({ error: 'paid' });
+    const slips = String(row.pay_slip || '').split(/\s+/).filter(Boolean).filter(u => u !== String(body.remove));
+    const { ok } = await svc('followups?id=eq.' + encodeURIComponent(row.id), { method: 'PATCH', body: JSON.stringify({ pay_slip: slips.join('\n') || null }) });
+    if (!ok) return res.status(500).json({ error: 'save_failed' });
+    await pingStaff();
+    return res.status(200).json({ ok: true, slips: slips.filter(u => /^https:\/\//.test(u)) });
   }
   if (body.mode === 'form-slip') {
     const url = String(body.url || '');
