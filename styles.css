@@ -1932,3 +1932,6 @@ a.drvd-btn{text-decoration:none}
   .recipe-row .recipe-qty{margin-left:auto}
 }
 .rbw-top .mc-x{color:var(--c-ink);border:1px solid var(--c-border);background:var(--c-surface)}
+/* Number fields (prices, quantities): typed, no up/down spinner arrows. */
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}

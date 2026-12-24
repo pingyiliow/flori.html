@@ -3544,6 +3544,8 @@ function _tapFlush(k){
 }
 function _tapFlushAll(){ Object.keys(_tapBuf).forEach(_tapFlush); }
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden) _tapFlushAll(); });
+// Scrolling over a focused price / qty field must scroll the page, not change the number.
+document.addEventListener('wheel', e=>{ const t=e.target; if(t && t.tagName==='INPUT' && t.type==='number' && document.activeElement===t) t.blur(); }, { passive:true });
 window.addEventListener('pagehide', _tapFlushAll);
 function invAdjustFromModal(sign){
   const id = document.getElementById('i-edit-id').value; if(!id) return;
