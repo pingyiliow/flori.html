@@ -221,6 +221,7 @@ button.link{padding:0}
 .slp .pdf{display:grid;place-items:center;width:64px;height:80px;background:var(--color-paper-2);color:var(--color-ink-2);font-size:13px;font-weight:600;text-decoration:none}
 .slp .rm{font-size:12px;font-weight:600;color:var(--color-accent);text-decoration:underline;text-underline-offset:2px;min-height:32px}
 .live{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;line-height:1.45;color:var(--color-ink-2)}
+.lead{margin-top:10px;font-size:16px;line-height:1.55;color:var(--color-ink-2)}
 .pulse{width:9px;height:9px;border-radius:50%;background:var(--color-warn);flex:none}
 .tl{list-style:none;margin-top:12px}
 .tl li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 12px;position:relative;padding-bottom:16px}
@@ -258,26 +259,28 @@ button.link{padding:0}
       getting:'Delivery or pickup', deliv:'Delivery', pick:'Store pickup', s1:'Details', s2:'Pay', s3:'Done', pickFrom:'Pick up from', shopHrs:'Mon – Sat, 9am – 6pm · Sun & public holidays, 10am – 2pm', maps:'Open in Google Maps', collector:'Who is collecting? (optional)', ddate:'Delivery date', dtime:'Delivery time', timeNote:'Need it before a specific time? Let our customer service know when you confirm your order.', pdate:'Pickup date', ptime:'Pickup time',
       rname:'Recipient name', rphone:'Recipient phone', company:'Company, restaurant, hotel or hospital (optional)', companyRo:'Company / building', addr:'Delivery address', addrPh:'Start typing the address', instr:'Delivery instructions',  card:'Card message', rem:'Remarks',
       confirm:'Confirm order', savech:'Save changes', saving:'Saving…', fine:'You can still make changes until we confirm your order.', need:'Please fill this in',
-      h1pay:'Order received', topay:'To pay', paynote:'Pay by instant transfer or DuitNow, then send us the receipt. We prepare your order once the payment is verified.',
+      h1pay:'Last step: pay', topay:'To pay', paynote:'Pay by instant transfer or DuitNow, then send us the receipt. We prepare your order once the payment is verified.',
       bank:'Bank', acname:'Account name', acno:'Account number', copy:'Copy', copied:'Copied', saveqr:'Save QR to photos', up:'Upload payment receipt', upsub:'Tap to choose a screenshot, photo or PDF', pdfBig:'The PDF is too large (max 3 MB). Please send a screenshot or send it on WhatsApp.', uploading:'Uploading…', upok:'Receipt received, thank you', upmore:'Tap to add another receipt', upbad:'Upload failed, please try again or send it on WhatsApp',
       wa:'Send receipt on WhatsApp', pending:'We have received your payment receipt. Your order will be confirmed once the payment is verified, and we will send you the order confirmation after that.', edit:'Change order details', paidok:'Payment verified, thank you.',
       h1done:'Order confirmed', ordno:'Order', locked:'Your order is confirmed. If you need to change anything, feel free to contact us on WhatsApp.', pay:'Payment', paidv:'Verified', pend:'Waiting for verification', wa2:'WhatsApp us', shop:'Shop more flowers', inv:'Get invoice', chg:'Need a change?', shopSite:'bambooflorist.com.my', paidTag:'Paid', to:'To', qrTab:'DuitNow QR', bankTab:'Bank transfer', sendRc:'Send us the receipt',
       h1gone:'This link has expired', gone:'This order link is no longer open. Please WhatsApp us and we will help you.', h1bad:'Link not found', bad:'Please check the link we sent, or WhatsApp us.', err:'Something went wrong, please try again.',
       almost:'Almost done', left1:'1 thing left before you pay', leftN:'{n} things left before you pay', change:'Change', time:'Time', addrS:'Address', instrS:'Instructions', collS:'Collecting', cardS:'Card', youS:'You', recipQ:'Who is it for?', more:'Add more details (optional)', next:'Continue to pay',
       amt:'Amount', refL:'Reference', payHow:'Pay with DuitNow QR or transfer', qrHow:'Save it, then scan it from your photos in your bank app.', remove:'Remove', checking:'Checking your payment. This page updates by itself.',
-      stConf:'Order confirmed', stPrep:'Flowers being prepared', stOtw:'On the way', stReady:'Ready for pickup', stDel:'Delivered', stPicked:'Picked up', hOtwTo:'On the way to {n}', hDelTo:'Delivered to {n}', paidRecv:'Payment received' },
+      stConf:'Order confirmed', stPrep:'Flowers being prepared', stOtw:'On the way', stReady:'Ready for pickup', stDel:'Delivered', stPicked:'Picked up', hOtwTo:'On the way to {n}', hDelTo:'Delivered to {n}', paidRecv:'Payment received',
+      h1sent:'All done, thank you', sentLead:'We have your payment receipt. There is nothing else to do: once we verify the payment, we will send your order confirmation on WhatsApp. You can close this page.', yourRc:'Your receipt', payDet:'Payment details' },
     zh:{ paidFill:'感谢您的付款。请填写以下资料，以便我们为您准备订单。', slipFill:'已收到您的付款收据。请填写以下资料，以便我们为您准备订单。', slotAm:'上午', slotPm:'下午', slotNeed:'请选择送货时段', slotNeedP:'请选择自取时段', slotPick:'请选择时段', noCard:'不需要卡片', cardNeed:'请填写卡片内容，或勾选不需要卡片', photo:'查看图片', fnote:'花艺要求', h1chk:'核对您的订单', feeAddr:'请输入送货地址', feeOut:'此地址不在我们一般的送货范围内，我们会跟您确认运费。', feeTbc:'待确认', tbcPay:'我们会确认此地址的运费，并通过 WhatsApp 把总额发给您，届时再付款。', feePc:'请在地址里填写邮编', details:'订单资料', h1:'确认您的订单', ref:'订单申请', your:'您的订单', del:'运费', total:'总额', you:'您的资料', name:'姓名', phone:'电话', email:'电邮',
       getting:'送货或自取', deliv:'送货', pick:'到店自取', s1:'资料', s2:'付款', s3:'完成', pickFrom:'取花地点', shopHrs:'周一至周六 9am – 6pm · 周日及公共假期 10am – 2pm', maps:'在 Google 地图打开', collector:'谁来取花？（选填）', ddate:'送货日期', dtime:'送货时间', timeNote:'需要在指定时间前送达？确认订单时请告诉我们的客服。', pdate:'自取日期', ptime:'自取时间',
       rname:'收花人姓名', rphone:'收花人电话', company:'公司、餐厅、酒店或医院名称（选填）', companyRo:'公司 / 大楼', addr:'送货地址', addrPh:'输入地址搜索', instr:'送货说明',  card:'卡片内容', rem:'备注',
       confirm:'确认订单', savech:'保存修改', saving:'保存中…', fine:'在我们确认订单之前，您都可以修改。', need:'请填写',
-      h1pay:'已收到订单', topay:'应付', paynote:'请用即时转账或 DuitNow 付款，然后把收据发给我们。确认收款后，我们才开始准备您的订单。',
+      h1pay:'最后一步：付款', topay:'应付', paynote:'请用即时转账或 DuitNow 付款，然后把收据发给我们。确认收款后，我们才开始准备您的订单。',
       bank:'银行', acname:'户口名称', acno:'户口号码', copy:'复制', copied:'已复制', saveqr:'保存二维码到相册', up:'上传付款收据', upsub:'点击选择截图、照片或 PDF', pdfBig:'PDF 太大（最多 3 MB），请改用截图或用 WhatsApp 发送。', uploading:'上传中…', upok:'已收到收据，谢谢', upmore:'点击再加一张收据', upbad:'上传失败，请再试一次或用 WhatsApp 发送',
       wa:'在 WhatsApp 发送收据', pending:'已收到您的付款收据。确认收款后，您的订单才会正式确认，确认后我们会把订单确认发给您。', edit:'修改订单资料', paidok:'已确认收款，谢谢。',
       h1done:'订单已确认', ordno:'订单', locked:'您的订单已确认。如需更改，欢迎通过 WhatsApp 联系我们。', pay:'付款', paidv:'已确认', pend:'等待确认', wa2:'WhatsApp 我们', shop:'继续选购花礼', inv:'获取发票', chg:'需要修改？', shopSite:'bambooflorist.com.my', paidTag:'已付款', to:'送给', qrTab:'DuitNow 二维码', bankTab:'银行转账', sendRc:'把收据发给我们',
       h1gone:'链接已失效', gone:'这个订单链接已关闭。请 WhatsApp 我们，我们会协助您。', h1bad:'找不到链接', bad:'请检查我们发给您的链接，或 WhatsApp 我们。', err:'出了点问题，请再试一次。',
       almost:'快完成了', left1:'付款前还差 1 项', leftN:'付款前还差 {n} 项', change:'修改', time:'时间', addrS:'地址', instrS:'送货说明', collS:'取花人', cardS:'卡片', youS:'您', recipQ:'送给谁？', more:'更多资料（选填）', next:'继续付款',
       amt:'金额', refL:'参考号', payHow:'用 DuitNow 二维码或转账付款', qrHow:'先保存，再在银行 app 里从相册扫描。', remove:'删除', checking:'正在核对您的付款，这一页会自动更新。',
-      stConf:'订单已确认', stPrep:'正在准备花礼', stOtw:'送货途中', stReady:'可以取花了', stDel:'已送达', stPicked:'已取花', hOtwTo:'正在送往 {n}', hDelTo:'已送达给 {n}', paidRecv:'已收到付款' }
+      stConf:'订单已确认', stPrep:'正在准备花礼', stOtw:'送货途中', stReady:'可以取花了', stDel:'已送达', stPicked:'已取花', hOtwTo:'正在送往 {n}', hDelTo:'已送达给 {n}', paidRecv:'已收到付款',
+      h1sent:'完成了，谢谢！', sentLead:'已收到您的付款收据，您不需要再做什么。我们核对付款后，会在 WhatsApp 发订单确认给您。您可以关闭这一页。', yourRc:'您的收据', payDet:'付款资料' }
   };
   const SHOP_WA = '60124778120';
   const tok = new URLSearchParams(location.search).get('t') || '';
@@ -494,29 +497,42 @@ button.link{padding:0}
       return;
     }
     if (view==='pay') {
-      // Pay: amount and reference to copy, QR or bank details, then the receipt (removable),
-      // and the page turns to tracking by itself once staff verify the payment.
+      // Pay: amount and reference to copy, QR or bank details, then the receipt (removable).
+      // Once a receipt is in, the customer is done: the page says so at the top (step 3), the
+      // payment details fold away, and it turns to tracking by itself once staff verify.
       const tbc = feeTbc(), sent = slipState==='ok' || D.slip, slips = D.slips || [];
+      const fin = sent && !tbc && !D.paid && slipState!=='up';
       const amt = ((D.amount||0)+feeNow()).toFixed(2);
-      app.innerHTML = stepsHtml(2)+'<h1>'+(D.submitted||D.slip ? t('h1pay') : t('h1chk'))+'</h1><p class="ref">'+t('ref')+' <span class="num">'+esc(D.ref)+'</span></p>'
-        + (tbc ? '<div class="box">'+t('tbcPay')+'</div><a class="btn" href="'+waLink('Hi, about the delivery fee for order request '+D.ref)+'" target="_blank" rel="noopener">'+t('wa2')+'</a>'
-           : '<div class="due"><span>'+t('topay')+'</span><b class="num">'+totalNow()+'</b></div>'
-             + '<div class="cpy"><span>'+t('amt')+'<b class="num">'+amt+'</b></span><button class="copy" type="button" data-copy="'+amt+'">'+t('copy')+'</button></div>'
-             + '<div class="cpy"><span>'+t('refL')+'<b class="num">'+esc(D.ref)+'</b></span><button class="copy" type="button" data-copy="'+esc(D.ref)+'">'+t('copy')+'</button></div>')
-        + orderCard(false, '', '<button class="link" type="button" id="edit">'+t('edit')+'</button>')
-        + (D.fulfil==='pickup' ? shopHtml() : '')
-        + (tbc ? '' : '<div class="card"><h2>'+t('payHow')+'</h2>'+(sent ? '' : '<p class="note">'+t('paynote')+'</p>')
-          + '<div class="seg" role="tablist"><button type="button" role="tab" class="on" aria-selected="true" aria-controls="pane-qr" id="tab-qr">'+t('qrTab')+'</button><button type="button" role="tab" aria-selected="false" aria-controls="pane-bank" id="tab-bank">'+t('bankTab')+'</button></div>'
-          + '<div class="pane" id="pane-qr" role="tabpanel" aria-labelledby="tab-qr"><div class="qr"><img src="/duitnow-qr.jpg" width="220" height="314" alt="DuitNow QR, Bamboo Green Florist (M)"></div>'
-          + '<a class="btn ghost qrs" href="/duitnow-qr.jpg" download="bamboo-duitnow-qr.jpg">'+t('saveqr')+'</a><p class="cap">'+t('qrHow')+'</p></div>'
-          + '<div class="pane" id="pane-bank" role="tabpanel" aria-labelledby="tab-bank" hidden><div class="bank"><div class="r"><span>'+t('bank')+'</span><b>Public Bank</b></div><div class="r"><span>'+t('acname')+'</span><b>Bamboo Green Florist (M) Sdn Bhd</b></div>'
-          + '<div class="r"><span>'+t('acno')+'</span><b class="num">322 9170 500</b><button class="copy" type="button" data-copy="3229170500">'+t('copy')+'</button></div></div></div></div>')
-        + '<div class="card"><h2>'+t('sendRc')+'</h2>'
-        + (slips.length ? '<div class="slips">'+slips.map(u => '<div class="slp">'+(isPdf(u) ? '<a class="pdf" href="'+esc(u)+'" target="_blank" rel="noopener">PDF</a>' : ph(u))
+      const editBtn = '<button class="link" type="button" id="edit">'+t('edit')+'</button>';
+      const payInner = (fin || sent ? '' : '<p class="note">'+t('paynote')+'</p>')
+        + '<div class="seg" role="tablist"><button type="button" role="tab" class="on" aria-selected="true" aria-controls="pane-qr" id="tab-qr">'+t('qrTab')+'</button><button type="button" role="tab" aria-selected="false" aria-controls="pane-bank" id="tab-bank">'+t('bankTab')+'</button></div>'
+        + '<div class="pane" id="pane-qr" role="tabpanel" aria-labelledby="tab-qr"><div class="qr"><img src="/duitnow-qr.jpg" width="220" height="314" alt="DuitNow QR, Bamboo Green Florist (M)"></div>'
+        + '<a class="btn ghost qrs" href="/duitnow-qr.jpg" download="bamboo-duitnow-qr.jpg">'+t('saveqr')+'</a><p class="cap">'+t('qrHow')+'</p></div>'
+        + '<div class="pane" id="pane-bank" role="tabpanel" aria-labelledby="tab-bank" hidden><div class="bank"><div class="r"><span>'+t('bank')+'</span><b>Public Bank</b></div><div class="r"><span>'+t('acname')+'</span><b>Bamboo Green Florist (M) Sdn Bhd</b></div>'
+        + '<div class="r"><span>'+t('acno')+'</span><b class="num">322 9170 500</b><button class="copy" type="button" data-copy="3229170500">'+t('copy')+'</button></div></div></div>';
+      const rcInner = (slips.length ? '<div class="slips">'+slips.map(u => '<div class="slp">'+(isPdf(u) ? '<a class="pdf" href="'+esc(u)+'" target="_blank" rel="noopener">PDF</a>' : ph(u))
             + '<button type="button" class="rm" data-rm="'+esc(u)+'">'+t('remove')+'</button></div>').join('')+'</div>' : '')
         + '<label class="drop'+(sent?' ok':'')+'" id="drop"><input type="file" accept="image/*,application/pdf" id="slip"><b>'+(slipState==='up'?t('uploading'):(sent?t('upok'):t('up')))+'</b>'+(slipState==='up'?'':'<span>'+(sent?t('upmore'):t('upsub'))+'</span>')+'</label>'
-        + (sent && !tbc ? '<p class="live" role="status"><span class="pulse" aria-hidden="true"></span>'+t('checking')+'</p>' : '')
-        + '<a class="link" href="'+waLink('Payment receipt for order request '+D.ref)+'" target="_blank" rel="noopener">'+t('wa')+'</a></div>';
+        + '<a class="link" href="'+waLink('Payment receipt for order request '+D.ref)+'" target="_blank" rel="noopener">'+t('wa')+'</a>';
+      if (fin) {
+        app.innerHTML = stepsHtml(3)+'<div class="okmark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></div>'
+          + '<h1>'+t('h1sent')+'</h1><p class="lead">'+t('sentLead')+'</p>'
+          + '<p class="live" role="status"><span class="pulse" aria-hidden="true"></span>'+t('checking')+'</p>'
+          + orderCard(true, '<span class="tag wait">'+t('pend')+'</span>', editBtn)
+          + (D.fulfil==='pickup' ? shopHtml() : '')
+          + '<div class="card"><h2>'+t('yourRc')+'</h2>'+rcInner+'</div>'
+          + '<div class="card"><details class="fold" style="margin-top:0;border-top:0"><summary>'+t('payDet')+chev+'</summary>'+payInner+'</details></div>';
+      } else {
+        app.innerHTML = stepsHtml(2)+'<h1>'+(D.submitted||D.slip ? t('h1pay') : t('h1chk'))+'</h1><p class="ref">'+t('ref')+' <span class="num">'+esc(D.ref)+'</span></p>'
+          + (tbc ? '<div class="box">'+t('tbcPay')+'</div><a class="btn" href="'+waLink('Hi, about the delivery fee for order request '+D.ref)+'" target="_blank" rel="noopener">'+t('wa2')+'</a>'
+             : '<div class="due"><span>'+t('topay')+'</span><b class="num">'+totalNow()+'</b></div>'
+               + '<div class="cpy"><span>'+t('amt')+'<b class="num">'+amt+'</b></span><button class="copy" type="button" data-copy="'+amt+'">'+t('copy')+'</button></div>'
+               + '<div class="cpy"><span>'+t('refL')+'<b class="num">'+esc(D.ref)+'</b></span><button class="copy" type="button" data-copy="'+esc(D.ref)+'">'+t('copy')+'</button></div>')
+          + orderCard(false, '', editBtn)
+          + (D.fulfil==='pickup' ? shopHtml() : '')
+          + (tbc ? '' : '<div class="card"><h2>'+t('payHow')+'</h2>'+payInner+'</div>')
+          + '<div class="card"><h2>'+t('sendRc')+'</h2>'+rcInner+'</div>';
+      }
       document.querySelectorAll('[role=tab]').forEach(b => b.onclick = () => document.querySelectorAll('[role=tab]').forEach(x => { const on = x===b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); document.getElementById(x.getAttribute('aria-controls')).hidden = !on; }));
       document.querySelectorAll('[data-copy]').forEach(c => c.onclick = () => { try { navigator.clipboard.writeText(c.dataset.copy); } catch(_) {} toast(t('copied')); });
       document.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { b.disabled = true;
@@ -649,7 +665,7 @@ button.link{padding:0}
       const j = await r.json().catch(()=>({}));
       if (!r.ok || !j.url) throw new Error('upload');
       const s = await api({ mode:'form-slip', url:j.url }); if (!s.ok) throw new Error('slip');
-      slipState = 'ok'; D.slip = true; D.slips = (D.slips||[]).concat(j.url); render();
+      slipState = 'ok'; D.slip = true; D.slips = (D.slips||[]).concat(j.url); render(); window.scrollTo(0,0);
     } catch(_) { slipState = ''; render(); toast(t('upbad')); }
   }
 
