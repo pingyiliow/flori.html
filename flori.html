@@ -5196,7 +5196,7 @@ function _courierList(){ const cut=Date.now()-3*86400000;
 function goCourier(){ goPage('orders'); setTimeout(()=>{ const b=document.querySelector('[data-f="courier"]'); if(b) b.click(); }, 30); }
 function _courierWaText(o, no){
   const first=String(o.customer||o.recipName||'').trim().split(/\s+/)[0]||'';
-  return 'Hi'+(first?' '+first:'')+', your order '+(o.name||'')+' has been shipped. Tracking number: '+no+'\nTrack it here: https://gdexpress.com/tracking/?consignmentno='+encodeURIComponent(no)+'\nIt usually arrives in 3–5 business days.\n\nBamboo Green Florist';
+  return 'Hi'+(first?' '+first:'')+', your order '+(o.name||'')+' is packed and ready to ship. Tracking number: '+no+'\nTrack it here (updates start once the courier collects it): https://gdexpress.com/tracking/?consignmentno='+encodeURIComponent(no)+'\nIt usually arrives in 3–5 business days.\n\nBamboo Green Florist';
 }
 function openShipModal(id){
   const o=ORDERS.find(x=>x.id===id); if(!o) return;
