@@ -1681,6 +1681,7 @@ let LANG = localStorage.getItem('flori-lang') || 'en';
 // aria-label) against these keys, so BOTH static HTML and JS-rendered content get
 // translated without per-element markup. Add any English phrase here to translate it.
 const I18N_ZH = {
+  'New website order':'网站新订单','Receipt uploaded':'顾客上传了收据','Order form filled in':'顾客填好了表格','Open':'打开','Close':'关闭',
   'To do':'待处理','Waiting':'等顾客','Open draft':'打开草稿','Check payment':'核对付款','Drafts to finish':'未完成的草稿','Open draft in Shopify':'到 Shopify 打开草稿',
   'It is not an order yet.':'还不是订单。','Open the draft in Shopify':'在 Shopify 打开草稿','Check it, then press Create order':'检查后按 Create order','Later':'稍后',
   'Nothing to do now':'现在没有要处理的','No one to wait for':'没有在等的顾客','Pay later':'稍后付款','Send to Shopify':'送去 Shopify',
@@ -16229,6 +16230,79 @@ function closeZoom(){document.getElementById('zoom').classList.remove('on');}
   });
 })();
 let _toastT;
+// ── New-order alerts (CS / admin, while BloomFlow is open in any tab) ─────────────────
+// Every 45 s ask the database for what changed since the last look: new website orders,
+// order forms filled in, receipts uploaded. Each shows a card that stays until closed, with
+// a chime. What was shown is remembered on this device, so a reload never repeats it.
+const _naSeen = new Set((()=>{ try{ return JSON.parse(localStorage.getItem('bf-alert-seen')||'[]'); }catch(_){ return []; } })());
+let _naAudio = null, _naBusy = false, _naN = 0;
+const _naTitle0 = document.title;
+function _naRemember(k){ _naSeen.add(k); if (_naSeen.size > 600) _naSeen.delete(_naSeen.values().next().value); try{ localStorage.setItem('bf-alert-seen', JSON.stringify([..._naSeen])); }catch(_){} }
+// Browsers only allow sound after a tap: open the audio on the first one.
+document.addEventListener('pointerdown', () => { try{ if (!_naAudio) _naAudio = new (window.AudioContext||window.webkitAudioContext)(); if (_naAudio.state==='suspended') _naAudio.resume(); }catch(_){} }, { capture:true });
+function _naChime(){
+  const a=_naAudio; if(!a) return;
+  try{ [[880,0],[1318.5,0.16]].forEach(([hz,at])=>{ const o=a.createOscillator(), g=a.createGain(), t=a.currentTime+at;
+    o.type='sine'; o.frequency.value=hz; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.25,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.6);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t+0.65); }); }catch(_){}
+}
+function _naTitle(){ document.title = _naN ? '('+_naN+') '+_naTitle0 : _naTitle0; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden){ _naN=0; _naTitle(); } });
+function _naCard(label, no, line, open){
+  let st=document.getElementById('na-stack');
+  if(!st){ st=document.createElement('div'); st.id='na-stack'; st.setAttribute('aria-live','polite'); document.body.appendChild(st); }
+  const c=document.createElement('div'); c.className='na-card';
+  c.innerHTML='<div class="na-t"><span></span> <span class="num"></span></div><div class="na-l"></div><div class="na-b"><button type="button" class="na-open">Open</button><button type="button" class="na-x">Close</button></div>';
+  const tt=c.querySelectorAll('.na-t span'); tt[0].textContent=label; tt[1].textContent=no||''; c.querySelector('.na-l').textContent=line;
+  c.querySelector('.na-open').onclick=()=>{ c.remove(); try{ open(); }catch(_){} };
+  c.querySelector('.na-x').onclick=()=>c.remove();
+  st.prepend(c); while(st.children.length>4) st.lastChild.remove();
+  _naChime(); if(document.hidden){ _naN++; _naTitle(); }
+}
+async function _naOpenOrder(id, name){
+  if(!ORDERS.find(o=>o.id===id)) await importOrderByName(name);
+  if(ORDERS.find(o=>o.id===id)) openDP(id);
+}
+function _naOpenFu(id){ goPage('followup'); if(FOLLOWUPS.find(f=>f.id===id)) openFUDP(id); }
+async function _naPoll(){
+  if (_naBusy || typeof hasSB!=='function' || !hasSB() || !currentUser || !(hasRole('cs')||hasRole('admin'))) return;
+  _naBusy = true;
+  try{
+    const last = Date.parse(localStorage.getItem('bf-alert-at')||'') || 0, now = Date.now();
+    const quiet = !last;   // first time on this device: just learn what is there
+    const since = new Date(Math.max(last, now - 30*60e3) - 5*60e3).toISOString();   // overlap; seen keys stop repeats
+    const [oRes, fRes] = await Promise.all([
+      sb.from('orders').select('id,name,customer,product,total').eq('src','shopify').gt('created_at', since).order('created_at',{ascending:false}).limit(20),
+      sb.from('followups').select('id,name,items,form_status,form_submitted_at,pay_slip,payment').gt('updated_at', since).limit(40),
+    ]);
+    if (oRes.error || fRes.error) return;
+    localStorage.setItem('bf-alert-at', new Date(now).toISOString());
+    // Orders: only the ones customers placed on the website (Shopify source "web").
+    const fresh = (oRes.data||[]).filter(r => !_naSeen.has('o:'+r.id));
+    if (fresh.length){
+      let src = {};
+      if (!quiet){ try{ const g=await shopifyGQL('query($ids:[ID!]!){ nodes(ids:$ids){ ... on Order { id sourceName } } }', { ids: fresh.map(r=>'gid://shopify/Order/'+shopId(r.id)) });
+        ((g&&g.nodes)||[]).forEach(n=>{ if(n) src[shopId(n.id)]=n.sourceName; }); }catch(_){ return; } }
+      fresh.forEach(r => { _naRemember('o:'+r.id);
+        if (!quiet && src[shopId(r.id)]==='web') _naCard('New website order', r.name, [r.customer, String(r.product||'').slice(0,60), r.total?'RM '+(+r.total).toFixed(2):''].filter(Boolean).join(', '), () => _naOpenOrder(r.id, r.name)); });
+    }
+    // Order form: filled in, and receipts the customer uploaded (staff recording a payment
+    // marks it paid at the same time, so those never ring).
+    (fRes.data||[]).forEach(f => {
+      const slips = String(f.pay_slip||'').split(/\s+/).filter(Boolean);
+      const kf = f.form_status==='submitted' && f.form_submitted_at ? 'f:'+f.id+':'+f.form_submitted_at : null;
+      const ks = slips.length && f.payment!=='paid' ? 's:'+f.id+':'+slips.length+':'+slips[slips.length-1].slice(-24) : null;
+      const newF = kf && !_naSeen.has(kf), newS = ks && !_naSeen.has(ks);
+      if (kf) _naRemember(kf); if (ks) _naRemember(ks);
+      if (quiet || !(newF || newS)) return;
+      const who = [f.name, String(f.items||'').split('\n')[0].slice(0,60)].filter(Boolean).join(', ');
+      _naCard(newS ? 'Receipt uploaded' : 'Order form filled in', '', who, () => _naOpenFu(f.id));
+    });
+  } catch(e){ console.warn('alerts', e && e.message); }
+  finally { _naBusy = false; }
+}
+setInterval(_naPoll, 45e3);
+setTimeout(_naPoll, 8e3);
 function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('on');clearTimeout(_toastT);_toastT=setTimeout(()=>el.classList.remove('on'),2400);}
 function setPill(msg){const el=document.getElementById('hdr-pill');if(el)el.textContent=msg;}
 function setSBFoot(msg){const el=document.getElementById('sb-foot-txt');if(el)el.textContent=msg;}

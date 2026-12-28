@@ -1379,6 +1379,18 @@ s.was{color:var(--c-muted);font-weight:400;margin-right:4px}
 .fuw-pay{font-size:12px;font-weight:500;color:var(--c-muted)}
 .fuw-pay.warn{color:var(--color-warn);font-weight:600}
 .fuw-act:empty{display:none}
+/* New-order alerts */
+#na-stack{position:fixed;top:72px;right:16px;z-index:9000;display:flex;flex-direction:column;gap:10px;width:min(340px,calc(100vw - 32px))}
+.na-card{background:var(--color-accent);color:var(--color-accent-ink);padding:14px 16px 12px;box-shadow:0 10px 30px rgba(0,0,0,.18);animation:na-in .22s ease-out}
+.na-t{font-family:var(--f-display,Georgia,serif);font-size:18px;line-height:1.25}
+.na-l{margin-top:3px;font-size:13px;opacity:.85;overflow-wrap:anywhere}
+.na-b{display:flex;gap:8px;margin-top:10px}
+.na-b button{min-height:36px;padding:0 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;border:1.5px solid var(--color-accent-ink);background:var(--color-accent-ink);color:var(--color-accent)}
+.na-b .na-x{background:transparent;color:var(--color-accent-ink)}
+.na-b button:focus-visible{outline:2px solid var(--color-accent-ink);outline-offset:2px}
+@keyframes na-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.na-card{animation:none}}
+@media (max-width:640px){#na-stack{top:auto;bottom:84px;right:16px}}
 /* New Orders progress: Details, Paid, Draft, Order */
 .fu-prog{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:9px;font-size:12px;color:var(--c-muted)}
 .fu-prog span{display:inline-flex;align-items:center;gap:5px}
