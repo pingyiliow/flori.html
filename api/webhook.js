@@ -93,9 +93,9 @@ export default async function handler(req, res) {
   // website does, so BloomFlow lists them under Courier, and tag the order Shipping in Shopify.
   const COURIER_RE = /邮寄|快递|寄送|shipping|courier|postage|poslaju|gdex/i;
   const _tags = String(order.tags || '').split(',').map(t => t.trim()).filter(Boolean);
-  const isCourier = COURIER_RE.test(dueTime || '') || COURIER_RE.test(getAttr('Order Fulfillment Type') || getAttr('Type Of Order') || '')
-    || (order.shipping_lines || []).some(l => COURIER_RE.test(String(l.title || '')))
-    || _tags.some(t => /^(shipping|courier|邮寄|快递)$/i.test(t));
+  const _ft = getAttr('Order Fulfillment Type') || getAttr('Type Of Order') || '';
+  const isCourier = COURIER_RE.test(dueTime || '') || (_ft ? COURIER_RE.test(_ft)
+    : ((order.shipping_lines || []).some(l => /courier|邮寄|快递|poslaju|gdex/i.test(String(l.title || ''))) || _tags.some(t => /^(shipping|courier|邮寄|快递)$/i.test(t))));
   if (isCourier && !COURIER_RE.test(dueTime || '')) dueTime = dueTime ? dueTime + ', 邮寄 Shipping' : '邮寄 Shipping';
 
   // Parse the free-text due_date into a real ISO date for the `due_on` column, so

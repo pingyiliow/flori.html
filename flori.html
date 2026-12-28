@@ -5165,7 +5165,8 @@ function _courierDue(t, attrs, n){
   t = t || ''; if (COURIER_RE.test(t)) return t;
   const ft = gAttr(attrs,'Order Fulfillment Type') || gAttr(attrs,'Type Of Order') || gAttr(attrs,'Fulfillment Type') || '';
   const sl = (n && n.shippingLine && n.shippingLine.title) || '', tg = (n && Array.isArray(n.tags)) ? n.tags : [];
-  const yes = COURIER_RE.test(ft) || COURIER_RE.test(sl) || tg.some(x => /^(shipping|courier|邮寄|快递)$/i.test(String(x).trim()));
+  // The fulfilment type decides when it is filled in (an old shipping line just called "Shipping" is no courier).
+  const yes = ft ? COURIER_RE.test(ft) : (/courier|邮寄|快递|poslaju|gdex/i.test(sl) || tg.some(x => /^(shipping|courier|邮寄|快递)$/i.test(String(x).trim())));
   return yes ? (t ? t + ', 邮寄 Shipping' : '邮寄 Shipping') : t;
 }
 function _courierFee(addr){ const m=String(addr||'').match(/\b\d{5}\b/g); if(!m) return null; const n=parseInt(m[m.length-1],10); return (n>=87000&&n<=98999)?50:25; }
