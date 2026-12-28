@@ -2063,24 +2063,25 @@ function _mergeShopItems(stored, shop, removed){
   // order was removed there, so drop it here too. EXCEPT items added/edited in the app
   // (local:true — an app-only line item, or a product renamed in Edit Order whose title no
   // longer matches Shopify) — those are app-managed and Shopify doesn't know them.
-  const _shopByTitle = {}; shop.forEach(i => { if (i && i.title != null) _shopByTitle[i.title] = i; });
-  // Keep stored items still present in Shopify (or app-local), backfilling productType
-  // from the fresh Shopify item so cake auto-detection works on kept items too.
-  const kept = stored.filter(i => i && (shopTitles.has(i.title) || i.local === true))
-    .map(i => { const s = _shopByTitle[i.title]; if(!s) return i; const patch={}; if(s.productType && !i.productType) patch.productType=s.productType;
-      // Webhook rows carry no product image (Shopify's REST line items have none) — fill the
+  // Pair each stored item with ONE live Shopify line: same title and price first, then same
+  // title only (an order edit that swapped a product for the same product at another price,
+  // e.g. Amber Years RM488 -> RM688: the item keeps its photos and notes, takes the new price).
+  const _p = v => Math.round((parseFloat(v)||0)*100);
+  const used = new Set(), pair = new Map();
+  const _take = (i, samePrice) => { const k = shop.findIndex((x, n) => x && !used.has(n) && x.title === i.title && (!samePrice || _p(x.price) === _p(i.price))); if (k >= 0) { used.add(k); pair.set(i, shop[k]); } };
+  stored.forEach(i => { if (i && !i.local) _take(i, true); });
+  stored.forEach(i => { if (i && !i.local && !pair.has(i)) _take(i, false); });
+  // Keep stored items still in Shopify (or app-local), backfilling productType etc. from
+  // the paired Shopify line so cake auto-detection works on kept items too.
+  const kept = stored.filter(i => i && (pair.has(i) || i.local === true))
+    .map(i => { const s = pair.get(i); if(!s) return i; const patch={}; if(s.productType && !i.productType) patch.productType=s.productType;
+      if(_p(s.price) !== _p(i.price) && s.price != null){ patch.price=s.price; if(s.variantTitle) patch.variantTitle=s.variantTitle; }
+      // Webhook rows carry no product image (Shopify's REST line items have none) - fill the
       // product's own Shopify photo, unless staff deliberately cleared this item's photos.
       if(s.image && !i.image && !(i.images && i.images.length) && !i.imgCleared) patch.image=s.image;
       if(s.props && s.props.length && JSON.stringify(s.props)!==JSON.stringify(i.props||[])) patch.props=s.props; if(s.varInvItemId && !i.varInvItemId) patch.varInvItemId=s.varInvItemId; if(s.variantTitle && !i.variantTitle) patch.variantTitle=s.variantTitle; if(!i.local && ('sale' in s) && (i.sale||null)!==(s.sale||null)) patch.sale=s.sale||null; if(s.sku && !i.sku) patch.sku=s.sku; return Object.keys(patch).length ? {...i, ...patch} : i; });
-  // Append any Shopify product we're not already showing and the user hasn't tombstoned.
-  // Counted per title: an order edit that adds a 4th "wreath" to three stored wreaths is a
-  // new line, not one we already have.
-  const haveN = {}; kept.forEach(i => { haveN[i.title] = (haveN[i.title]||0) + 1; });
-  const added = shop.filter(i => {
-    if (!i || gone.has(i.title)) return false;
-    if (haveN[i.title] > 0) { haveN[i.title]--; return false; }
-    return true;
-  });
+  // Append Shopify lines nothing stored stands for (added in Shopify), unless tombstoned here.
+  const added = shop.filter((i, n) => i && !used.has(n) && !gone.has(i.title));
   return [...kept, ...added];
 }
 function _applyShopifyToExisting(prev, m){

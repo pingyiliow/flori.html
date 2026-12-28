@@ -181,15 +181,23 @@ export default async function handler(req, res) {
   // ...except lines ADDED in Shopify (order edit): append any the stored copy doesn't have
   // yet, counted per title so a 4th "wreath" next to three stored wreaths is not mistaken
   // for one of them. Lines removed by an edit (current_quantity 0) are never added.
+  // Same pairing as the app (_mergeShopItems): each stored item stands for ONE live line, same
+  // title and price first, then same title (a product swapped for itself at another price takes
+  // the new price and keeps its photos and notes). Lines removed in Shopify drop out; app-only
+  // (local) items stay; live lines nothing stands for are appended.
   if (keepStored) {
-    const haveN = {};
-    existing.line_items.forEach(i => { if (i) haveN[i.title] = (haveN[i.title] || 0) + 1; });
-    const extra = lineItems.filter(i => {
-      if (!(i._cq > 0) || removed.has(i.title)) return false;
-      if (haveN[i.title] > 0) { haveN[i.title]--; return false; }
-      return true;
+    const live = lineItems.filter(i => i._cq > 0), used = new Set(), pair = new Map();
+    const P = v => Math.round((parseFloat(v) || 0) * 100);
+    const take = (i, same) => { const k = live.findIndex((x, n) => !used.has(n) && x.title === i.title && (!same || P(x.price) === P(i.price))); if (k >= 0) { used.add(k); pair.set(i, live[k]); } };
+    existing.line_items.forEach(i => { if (i && !i.local) take(i, true); });
+    existing.line_items.forEach(i => { if (i && !i.local && !pair.has(i)) take(i, false); });
+    const kept = existing.line_items.filter(i => i && (pair.has(i) || i.local === true)).map(i => {
+      const s = pair.get(i); if (!s || P(s.price) === P(i.price)) return i;
+      return { ...i, price: s.price, ...(s.variantTitle ? { variantTitle: s.variantTitle } : {}) };
     });
-    if (extra.length) mergedLineItems = [...existing.line_items, ...extra];
+    const extra = live.filter((i, n) => !used.has(n) && !removed.has(i.title));
+    // A payload with no live lines at all is never trusted to empty the order.
+    mergedLineItems = live.length ? [...kept, ...extra] : existing.line_items;
   }
   mergedLineItems.forEach(i => { if (i) delete i._cq; });
   // Properties are Shopify-owned: refresh them on the stored items (matched by title)
