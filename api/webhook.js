@@ -191,8 +191,9 @@ export default async function handler(req, res) {
     const take = (i, same) => { const k = live.findIndex((x, n) => !used.has(n) && x.title === i.title && (!same || P(x.price) === P(i.price))); if (k >= 0) { used.add(k); pair.set(i, live[k]); } };
     existing.line_items.forEach(i => { if (i && !i.local) take(i, true); });
     existing.line_items.forEach(i => { if (i && !i.local && !pair.has(i)) take(i, false); });
+    existing.line_items.forEach(i => { if (i && i.local) take(i, false); });
     const kept = existing.line_items.filter(i => i && (pair.has(i) || i.local === true)).map(i => {
-      const s = pair.get(i); if (!s || P(s.price) === P(i.price)) return i;
+      const s = pair.get(i); if (!s || i.local || P(s.price) === P(i.price)) return i;
       return { ...i, price: s.price, ...(s.variantTitle ? { variantTitle: s.variantTitle } : {}) };
     });
     const extra = live.filter((i, n) => !used.has(n) && !removed.has(i.title));

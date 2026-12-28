@@ -2072,11 +2072,14 @@ function _mergeShopItems(stored, shop, removed){
   const _take = (i, samePrice) => { const k = shop.findIndex((x, n) => x && !used.has(n) && x.title === i.title && (!samePrice || _p(x.price) === _p(i.price))); if (k >= 0) { used.add(k); pair.set(i, shop[k]); } };
   stored.forEach(i => { if (i && !i.local) _take(i, true); });
   stored.forEach(i => { if (i && !i.local && !pair.has(i)) _take(i, false); });
+  // An app-edited (local) item still stands for its Shopify line by title, so that line is not
+  // appended a second time (Edit Order marks every item local).
+  stored.forEach(i => { if (i && i.local) _take(i, false); });
   // Keep stored items still in Shopify (or app-local), backfilling productType etc. from
   // the paired Shopify line so cake auto-detection works on kept items too.
   const kept = stored.filter(i => i && (pair.has(i) || i.local === true))
     .map(i => { const s = pair.get(i); if(!s) return i; const patch={}; if(s.productType && !i.productType) patch.productType=s.productType;
-      if(_p(s.price) !== _p(i.price) && s.price != null){ patch.price=s.price; if(s.variantTitle) patch.variantTitle=s.variantTitle; }
+      if(!i.local && _p(s.price) !== _p(i.price) && s.price != null){ patch.price=s.price; if(s.variantTitle) patch.variantTitle=s.variantTitle; }
       // Webhook rows carry no product image (Shopify's REST line items have none) - fill the
       // product's own Shopify photo, unless staff deliberately cleared this item's photos.
       if(s.image && !i.image && !(i.images && i.images.length) && !i.imgCleared) patch.image=s.image;
