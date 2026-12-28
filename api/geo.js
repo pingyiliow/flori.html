@@ -69,6 +69,26 @@ async function shopFee(row, addr) {
 // Public holidays: Sunday pickup hours. Staff keep the list in Settings (settings
 // public_holidays); this is the starting list until they first edit it.
 const HOLIDAYS_DEFAULT = [{"d":"2026-12-25","n":"Christmas Day"},{"d":"2027-01-01","n":"New Year's Day"},{"d":"2027-01-22","n":"Thaipusam"},{"d":"2027-02-06","n":"Chinese New Year"},{"d":"2027-02-07","n":"Chinese New Year Holiday"},{"d":"2027-02-08","n":"Chinese New Year Holiday"},{"d":"2027-02-24","n":"Nuzul Al-Quran"},{"d":"2027-03-10","n":"Hari Raya Aidilfitri"},{"d":"2027-03-11","n":"Hari Raya Aidilfitri Holiday"},{"d":"2027-05-01","n":"Labour Day"},{"d":"2027-05-17","n":"Hari Raya Haji"},{"d":"2027-05-20","n":"Wesak Day"},{"d":"2027-06-06","n":"Awal Muharram"},{"d":"2027-06-07","n":"Agong's Birthday"},{"d":"2027-07-07","n":"George Town World Heritage City Day"},{"d":"2027-07-10","n":"Penang Governor's Birthday"},{"d":"2027-08-15","n":"Prophet Muhammad's Birthday"},{"d":"2027-08-16","n":"Prophet Muhammad's Birthday Holiday"},{"d":"2027-08-31","n":"Merdeka Day"},{"d":"2027-09-16","n":"Malaysia Day"},{"d":"2027-10-28","n":"Deepavali"},{"d":"2027-12-25","n":"Christmas Day"}];
+// Courier (GDEX, 3-5 business days): only for orders whose every item is Song Sense or
+// artificial flowers (Shopify tags), never one marked car-only. RM25 West, RM50 East Malaysia.
+const COURIER_WEST = 25, COURIER_EAST = 50;
+const lastPc = a => { const m = String(a || '').match(/\b\d{5}\b/g); return m ? m[m.length - 1] : null; };
+const isEastPc = pc => { const n = parseInt(pc, 10); return n >= 87000 && n <= 98999; };
+const courierFee = addr => { const pc = lastPc(addr); return pc ? (isEastPc(pc) ? COURIER_EAST : COURIER_WEST) : null; };
+async function courierOk(row) {
+  const list = Array.isArray(row.item_list) ? row.item_list.filter(Boolean) : [];
+  const ids = list.map(it => String(it.variantId || '')).filter(id => /^gid:\/\/shopify\/ProductVariant\/\d+$/.test(id));
+  if (!list.length || ids.length !== list.length) return false;
+  try {
+    const tok = await shopToken();
+    const r = await fetch('https://' + SHOP + '/admin/api/2026-04/graphql.json', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Shopify-Access-Token': tok },
+      body: JSON.stringify({ query: 'query($ids:[ID!]!){ nodes(ids:$ids){ ... on ProductVariant { product { title tags } } } }', variables: { ids } }) });
+    const j = await r.json().catch(() => null), ns = j && j.data && j.data.nodes;
+    if (!Array.isArray(ns) || !ns.length) return false;
+    return ns.every(n => { const p = n && n.product; if (!p) return false; const tg = (p.tags || []).map(x => String(x).toLowerCase());
+      return !tg.includes('ss27-car-only') && (tg.includes('songsense27') || tg.includes('artificial') || /artificial|silk/i.test(p.title || '')); });
+  } catch (_) { return false; }
+}
 async function holidays() {
   let list = HOLIDAYS_DEFAULT;
   try {
@@ -126,12 +146,14 @@ function formPublic(row) {
 async function orderTrack(row) {
   const n = String(row.order_no || '').replace(/\D/g, '');
   if (!n) return null;
-  const { ok, j } = await svc('orders?name=in.(' + encodeURIComponent('"#' + n + '","' + n + '"') + ')&select=type,fulfilled,fulfilled_at,delivered_at,otw_at,ready,ready_at,designer,proof_photo,proof_photos,created_at&limit=1');
+  const { ok, j } = await svc('orders?name=in.(' + encodeURIComponent('"#' + n + '","' + n + '"') + ')&select=type,fulfilled,fulfilled_at,delivered_at,otw_at,ready,ready_at,designer,proof_photo,proof_photos,created_at,delivered_by&limit=1');
   const o = ok && Array.isArray(j) && j[0];
   if (!o) return null;
   let pp = o.proof_photos; if (typeof pp === 'string') { try { pp = JSON.parse(pp); } catch (_) { pp = null; } }
   const photos = (Array.isArray(pp) && pp.length ? pp : (o.proof_photo ? [o.proof_photo] : [])).filter(u => /^https:\/\//.test(String(u))).slice(0, 4);
-  return { pickup: o.type === 'pickup', confirmedAt: o.created_at || null, prep: !!(o.designer || o.ready || o.otw_at || o.fulfilled),
+  // A courier order: delivered_by holds "GDEX <tracking no.>" (never a staff name there).
+  const db = String(o.delivered_by || ''), trk = /^GDEX\s+\S+/.test(db) ? db.replace(/^GDEX\s+/, '').slice(0, 40) : null;
+  return { trk, pickup: o.type === 'pickup', confirmedAt: o.created_at || null, prep: !!(o.designer || o.ready || o.otw_at || o.fulfilled),
     ready: !!o.ready, readyAt: o.ready_at || null, otwAt: o.otw_at || null, done: !!o.fulfilled, doneAt: o.delivered_at || o.fulfilled_at || null, photos };
 }
 // Tell the staff app something changed (same broadcast channel the app uses).
@@ -147,11 +169,14 @@ async function formHandler(body, res) {
   if (!row) return res.status(404).json({ error: 'not_found' });
   const st = formState(row);
   if (body.mode === 'form-get') {
-    const [hol, track] = await Promise.all([body.lite ? Promise.resolve(undefined) : holidays(), orderTrack(row).catch(() => null)]);
-    return res.status(200).json({ ...formPublic(row), holidays: hol, track });
+    const lite = !!body.lite;
+    const [hol, track, cOk] = await Promise.all([lite ? Promise.resolve(undefined) : holidays(), orderTrack(row).catch(() => null),
+      (lite || row.fulfil === 'shipping' || st !== 'open') ? Promise.resolve(undefined) : courierOk(row)]);
+    return res.status(200).json({ ...formPublic(row), holidays: hol, track, courier: row.fulfil === 'shipping' ? true : cOk });
   }
   if (st !== 'open') return res.status(409).json({ error: st });
   if (body.mode === 'form-fee') {
+    if (body.fulfil === 'shipping') { const fee = courierFee(body.addr); return res.status(200).json(fee == null ? { need: 'postcode' } : { fee }); }
     if (!feeAuto(row)) return res.status(200).json({ fixed: true, fee: Number(row.delivery_fee) || 0 });
     return res.status(200).json(await shopFee(row, _s(body.addr, 500)));
   }
@@ -159,24 +184,28 @@ async function formHandler(body, res) {
     const f = body.fields || {};
     // Paid: delivery or pickup and the fee stay as paid; the rest can still change.
     const paid = row.payment === 'paid';
-    const fulfil = paid ? (row.fulfil === 'pickup' ? 'pickup' : 'delivery') : (f.fulfil === 'pickup' ? 'pickup' : 'delivery');
-    const due = /^\d{4}-\d{2}-\d{2}$/.test(String(f.dueDate || '')) ? f.dueDate : null;
+    const FUL = v => (v === 'pickup' || v === 'shipping') ? v : 'delivery';
+    let fulfil = paid ? FUL(row.fulfil) : FUL(f.fulfil);
+    if (fulfil === 'shipping' && row.fulfil !== 'shipping' && !(await courierOk(row))) return res.status(422).json({ error: 'no_courier' });
+    const ship = fulfil === 'shipping';
+    const due = ship ? null : (/^\d{4}-\d{2}-\d{2}$/.test(String(f.dueDate || '')) ? f.dueDate : null);
     const patch = {
       name: _s(f.name, 120) || row.name, contact: _s(f.contact, 40), email: _s(f.email, 160),
       recip_name: _s(f.recipName, 160), recip_phone: _s(f.recipPhone, 40), fulfil,
       recip_company: fulfil === 'pickup' ? (row.recip_company || null) : _s(f.recipCompany, 160),
-      due_date: due, due_time: _s(f.dueTime, 80),
+      due_date: due, due_time: ship ? '' : _s(f.dueTime, 80),
       addr: fulfil === 'pickup' ? (row.addr || null) : _s(f.addr, 500),
       delivery_instr: fulfil === 'pickup' ? (row.delivery_instr || null) : _s(f.deliveryInstr, 500),
       card_msg: f.noCard ? '' : _s(f.cardMsg, 1000), no_card: !!f.noCard, cust_note: _s(f.custNote, 1000),
       form_status: 'submitted', form_submitted_at: new Date().toISOString(),
     };
     // The form's required details (the page checks them too).
-    if (!patch.name || !patch.contact || !patch.due_date || !patch.due_time || (!patch.no_card && !patch.card_msg)
-        || (fulfil === 'delivery' && (!patch.recip_name || !patch.addr))) return res.status(422).json({ error: 'missing' });
+    if (!patch.name || !patch.contact || (!ship && (!patch.due_date || !patch.due_time)) || (!patch.no_card && !patch.card_msg)
+        || (fulfil !== 'pickup' && (!patch.recip_name || !patch.addr)) || (ship && !patch.recip_phone)) return res.status(422).json({ error: 'missing' });
+    if (ship && !paid) { const fee = courierFee(patch.addr); if (fee == null) return res.status(422).json({ error: 'need_postcode' }); patch.delivery_fee = fee; patch.fee_auto = true; }
     // One item: its own card message follows the order's, so the Shopify draft gets it.
     if (Array.isArray(row.item_list) && row.item_list.length === 1) patch.item_list = [{ ...row.item_list[0], cardMsg: patch.card_msg }];
-    if (!paid && feeAuto(row)) {
+    if (!paid && !ship && feeAuto(row)) {
       patch.fee_auto = true;
       if (fulfil === 'pickup') patch.delivery_fee = 0;
       else {

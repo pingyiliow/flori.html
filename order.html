@@ -77,6 +77,7 @@ h1{text-wrap:balance;font-family:var(--font-display);font-weight:400;font-size:3
 .seg button{min-height:48px;font-weight:600;color:var(--color-muted);transition:background-color var(--dur),color var(--dur)}
 .seg button.on{background:var(--color-ink);color:var(--color-paper)}
 .seg button[disabled]{cursor:not-allowed}
+.seg:has(> :nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
 .seg.slot{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
 .seg.slot button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 6px;line-height:1.2}
 .seg.slot small{font-size:12px;font-weight:500;opacity:.8}
@@ -221,6 +222,8 @@ button.link{padding:0}
 .slp .pdf{display:grid;place-items:center;width:64px;height:80px;background:var(--color-paper-2);color:var(--color-ink-2);font-size:13px;font-weight:600;text-decoration:none}
 .slp .rm{font-size:12px;font-weight:600;color:var(--color-accent);text-decoration:underline;text-underline-offset:2px;min-height:32px}
 .live{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;line-height:1.45;color:var(--color-ink-2)}
+.trk{margin-top:8px;font-size:14px;line-height:1.7}
+.trk span{color:var(--color-ink-2)}
 .lead{margin-top:10px;font-size:16px;line-height:1.55;color:var(--color-ink-2)}
 .pulse{width:9px;height:9px;border-radius:50%;background:var(--color-warn);flex:none}
 .tl{list-style:none;margin-top:12px}
@@ -256,7 +259,7 @@ button.link{padding:0}
 (function(){
   const T = {
     en:{ paidFill:'Thank you for your payment. Please fill in the details below so we can prepare your order.', slipFill:'We have received your payment receipt. Please fill in the details below so we can prepare your order.', slotAm:'Morning', slotPm:'Afternoon', slotNeed:'Please choose a delivery time', slotNeedP:'Please choose a pickup time', slotPick:'Choose a time', noCard:'No card message needed', cardNeed:'Please write the card message, or tick that you do not need one', photo:'View photo', fnote:'Flower instructions', h1chk:'Check your order', feeAddr:'Enter shipping address', feeOut:'This address is outside our usual delivery area. We will confirm the delivery fee with you.', feeTbc:'To be confirmed', tbcPay:'We will confirm the delivery fee for this address and send you the total on WhatsApp. Please pay after that.', feePc:'Please include the postcode in the address', details:'Details', h1:'Confirm your order', ref:'Order request', your:'Your order', del:'Delivery fee', total:'Total', you:'Your details', name:'Name', phone:'Phone', email:'Email',
-      getting:'Delivery or pickup', deliv:'Delivery', pick:'Store pickup', s1:'Details', s2:'Pay', s3:'Done', pickFrom:'Pick up from', shopHrs:'Mon – Sat, 9am – 6pm · Sun & public holidays, 10am – 2pm', maps:'Open in Google Maps', collector:'Who is collecting? (optional)', ddate:'Delivery date', dtime:'Delivery time', timeNote:'Need it before a specific time? Let our customer service know when you confirm your order.', pdate:'Pickup date', ptime:'Pickup time',
+      getting:'Delivery or pickup', getting3:'Delivery, pickup or courier', deliv:'Delivery', pick:'Store pickup', s1:'Details', s2:'Pay', s3:'Done', pickFrom:'Pick up from', shopHrs:'Mon – Sat, 9am – 6pm · Sun & public holidays, 10am – 2pm', maps:'Open in Google Maps', collector:'Who is collecting? (optional)', ddate:'Delivery date', dtime:'Delivery time', timeNote:'Need it before a specific time? Let our customer service know when you confirm your order.', pdate:'Pickup date', ptime:'Pickup time',
       rname:'Recipient name', rphone:'Recipient phone', company:'Company, restaurant, hotel or hospital (optional)', companyRo:'Company / building', addr:'Delivery address', addrPh:'Start typing the address', instr:'Delivery instructions',  card:'Card message', rem:'Remarks',
       confirm:'Confirm order', savech:'Save changes', saving:'Saving…', fine:'You can still make changes until we confirm your order.', need:'Please fill this in',
       h1pay:'Last step: pay', topay:'To pay', paynote:'Pay by instant transfer or DuitNow, then send us the receipt. We prepare your order once the payment is verified.',
@@ -267,9 +270,12 @@ button.link{padding:0}
       almost:'Almost done', left1:'1 thing left before you pay', leftN:'{n} things left before you pay', change:'Change', time:'Time', addrS:'Address', instrS:'Instructions', collS:'Collecting', cardS:'Card', youS:'You', recipQ:'Who is it for?', more:'Add more details (optional)', next:'Continue to pay',
       amt:'Amount', refL:'Reference', payHow:'Pay with DuitNow QR or transfer', qrHow:'Save it, then scan it from your photos in your bank app.', remove:'Remove', checking:'Checking your payment. This page updates by itself.',
       stConf:'Order confirmed', stPrep:'Flowers being prepared', stOtw:'On the way', stReady:'Ready for pickup', stDel:'Delivered', stPicked:'Picked up', hOtwTo:'On the way to {n}', hDelTo:'Delivered to {n}', paidRecv:'Payment received',
-      h1sent:'All done, thank you', sentLead:'We have your payment receipt. There is nothing else to do: once we verify the payment, we will send your order confirmation on WhatsApp. You can close this page.', yourRc:'Your receipt', payDet:'Payment details' },
+      h1sent:'All done, thank you', sentLead:'We have your payment receipt. There is nothing else to do: once we verify the payment, we will send your order confirmation on WhatsApp. You can close this page.', yourRc:'Your receipt', payDet:'Payment details',
+      ship:'Courier', shipL:'Courier, 3–5 business days', shipFee:'Courier fee',
+      shipNote:'3–5 business days. RM25 West Malaysia, RM50 East Malaysia.',
+      stPack:'Packing your order', stShip:'Shipped', trkL:'Tracking number', noCourier:'Courier is not available for this order. Please choose delivery or pickup.' },
     zh:{ paidFill:'感谢您的付款。请填写以下资料，以便我们为您准备订单。', slipFill:'已收到您的付款收据。请填写以下资料，以便我们为您准备订单。', slotAm:'上午', slotPm:'下午', slotNeed:'请选择送货时段', slotNeedP:'请选择自取时段', slotPick:'请选择时段', noCard:'不需要卡片', cardNeed:'请填写卡片内容，或勾选不需要卡片', photo:'查看图片', fnote:'花艺要求', h1chk:'核对您的订单', feeAddr:'请输入送货地址', feeOut:'此地址不在我们一般的送货范围内，我们会跟您确认运费。', feeTbc:'待确认', tbcPay:'我们会确认此地址的运费，并通过 WhatsApp 把总额发给您，届时再付款。', feePc:'请在地址里填写邮编', details:'订单资料', h1:'确认您的订单', ref:'订单申请', your:'您的订单', del:'运费', total:'总额', you:'您的资料', name:'姓名', phone:'电话', email:'电邮',
-      getting:'送货或自取', deliv:'送货', pick:'到店自取', s1:'资料', s2:'付款', s3:'完成', pickFrom:'取花地点', shopHrs:'周一至周六 9am – 6pm · 周日及公共假期 10am – 2pm', maps:'在 Google 地图打开', collector:'谁来取花？（选填）', ddate:'送货日期', dtime:'送货时间', timeNote:'需要在指定时间前送达？确认订单时请告诉我们的客服。', pdate:'自取日期', ptime:'自取时间',
+      getting:'送货或自取', getting3:'送货、自取或快递', deliv:'送货', pick:'到店自取', s1:'资料', s2:'付款', s3:'完成', pickFrom:'取花地点', shopHrs:'周一至周六 9am – 6pm · 周日及公共假期 10am – 2pm', maps:'在 Google 地图打开', collector:'谁来取花？（选填）', ddate:'送货日期', dtime:'送货时间', timeNote:'需要在指定时间前送达？确认订单时请告诉我们的客服。', pdate:'自取日期', ptime:'自取时间',
       rname:'收花人姓名', rphone:'收花人电话', company:'公司、餐厅、酒店或医院名称（选填）', companyRo:'公司 / 大楼', addr:'送货地址', addrPh:'输入地址搜索', instr:'送货说明',  card:'卡片内容', rem:'备注',
       confirm:'确认订单', savech:'保存修改', saving:'保存中…', fine:'在我们确认订单之前，您都可以修改。', need:'请填写',
       h1pay:'最后一步：付款', topay:'应付', paynote:'请用即时转账或 DuitNow 付款，然后把收据发给我们。确认收款后，我们才开始准备您的订单。',
@@ -280,7 +286,10 @@ button.link{padding:0}
       almost:'快完成了', left1:'付款前还差 1 项', leftN:'付款前还差 {n} 项', change:'修改', time:'时间', addrS:'地址', instrS:'送货说明', collS:'取花人', cardS:'卡片', youS:'您', recipQ:'送给谁？', more:'更多资料（选填）', next:'继续付款',
       amt:'金额', refL:'参考号', payHow:'用 DuitNow 二维码或转账付款', qrHow:'先保存，再在银行 app 里从相册扫描。', remove:'删除', checking:'正在核对您的付款，这一页会自动更新。',
       stConf:'订单已确认', stPrep:'正在准备花礼', stOtw:'送货途中', stReady:'可以取花了', stDel:'已送达', stPicked:'已取花', hOtwTo:'正在送往 {n}', hDelTo:'已送达给 {n}', paidRecv:'已收到付款',
-      h1sent:'完成了，谢谢！', sentLead:'已收到您的付款收据，您不需要再做什么。我们核对付款后，会在 WhatsApp 发订单确认给您。您可以关闭这一页。', yourRc:'您的收据', payDet:'付款资料' }
+      h1sent:'完成了，谢谢！', sentLead:'已收到您的付款收据，您不需要再做什么。我们核对付款后，会在 WhatsApp 发订单确认给您。您可以关闭这一页。', yourRc:'您的收据', payDet:'付款资料',
+      ship:'快递', shipL:'快递，3–5 个工作日', shipFee:'快递费',
+      shipNote:'3–5 个工作日送达。西马 RM25，东马 RM50。',
+      stPack:'正在包装', stShip:'已寄出', trkL:'快递单号', noCourier:'这张订单不能用快递，请选择送货或自取。' }
   };
   const SHOP_WA = '60124778120';
   const tok = new URLSearchParams(location.search).get('t') || '';
@@ -333,24 +342,30 @@ button.link{padding:0}
   // Delivery fee: worked out from the address when staff left it open (feeAuto); a pickup
   // then has none. Otherwise it is the fee staff set.
   const isPk = () => (view==='form' ? fulfil : D.fulfil) === 'pickup';
+  // Courier (GDEX, never named to the customer): RM25 West Malaysia, RM50 Sabah, Sarawak and Labuan (by the postcode).
+  const isSh = () => (view==='form' ? fulfil : D.fulfil) === 'shipping';
+  const courierFee = a => { const m = String(a||'').match(/\b\d{5}\b/g); if (!m) return null; const n = parseInt(m[m.length-1], 10); return (n >= 87000 && n <= 98999) ? 50 : 25; };
+  const shipFeeNow = () => view==='form' ? courierFee((document.getElementById('f-addr')||{}).value || D.addr) : (Number(D.deliveryFee)||0);
   // Fee still open after the address is in (outstation): staff confirm it.
-  const feeTbc = () => D.feeAuto && !isPk() && !(D.deliveryFee > 0) && (D.feeOut || (view!=='form' && !!String(D.addr||'').trim()));
-  const feeNow = () => (D.feeAuto && isPk()) ? 0 : (Number(D.deliveryFee)||0);
+  const feeTbc = () => !isSh() && D.feeAuto && !isPk() && !(D.deliveryFee > 0) && (D.feeOut || (view!=='form' && !!String(D.addr||'').trim()));
+  const feeNow = () => isSh() ? (shipFeeNow()||0) : (D.feeAuto && isPk()) ? 0 : (Number(D.deliveryFee)||0);
   const feeRow = () => {
+    if (isSh()) { const f = shipFeeNow(); return '<div class="item"><div class="t"><b>'+t('shipFee')+'</b></div>'+(f ? '<span class="p num">'+rm(f)+'</span>' : '<span class="p muted">'+t('feeAddr')+'</span>')+'</div>'; }
     if (D.feeAuto && isPk()) return '';
     if (D.feeAuto && !(D.deliveryFee > 0)) return '<div class="item"><div class="t"><b>'+t('del')+'</b></div><span class="p muted">'+(feeTbc() ? t('feeTbc') : t('feeAddr'))+'</span></div>';
     return D.deliveryFee ? '<div class="item"><div class="t"><b>'+t('del')+'</b></div><span class="p num">'+rm(D.deliveryFee)+'</span></div>' : '';
   };
   const fmtDate = d => { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d||''))) return d||''; try { return new Date(d+'T00:00:00').toLocaleDateString(lang==='zh'?'zh-CN':'en-GB', { weekday:'short', day:'numeric', month:'short', year:'numeric' }); } catch(_) { return d; } };
   const row = (k, v) => v ? '<div class="r"><span>'+k+'</span><b>'+esc(v)+'</b></div>' : '';
-  const detailsHtml = () => { const pk = D.fulfil==='pickup';
-    return row(pk?t('pdate'):t('ddate'), [fmtDate(D.dueDate), D.dueTime].filter(Boolean).join(', ')) + row(t('name'), D.name) + row(t('phone'), D.contact)
+  const detailsHtml = () => { const pk = D.fulfil==='pickup', sh = D.fulfil==='shipping';
+    return (sh ? row(t('ship'), t('shipL')) : row(pk?t('pdate'):t('ddate'), [fmtDate(D.dueDate), D.dueTime].filter(Boolean).join(', '))) + row(t('name'), D.name) + row(t('phone'), D.contact)
       + (pk ? '' : row(t('rname'), [D.recipName, D.recipPhone].filter(Boolean).join(', ')) + row(t('companyRo'), D.recipCompany) + row(t('addr'), D.addr) + row(t('instr'), D.deliveryInstr))
       + row(t('card'), D.noCard ? t('noCard') : D.cardMsg); };
   // Same items Confirm order requires: only then can the page skip straight to check-and-pay.
-  const complete = () => !!(String(D.name||'').trim() && String(D.contact||'').trim() && D.dueDate && String(D.dueTime||'').trim()
+  const complete = () => { const sh = D.fulfil==='shipping';
+    return !!(String(D.name||'').trim() && String(D.contact||'').trim() && (sh || (D.dueDate && String(D.dueTime||'').trim()))
     && (D.noCard || String(D.cardMsg||'').trim())
-    && (D.fulfil==='pickup' || (String(D.recipName||'').trim() && String(D.addr||'').trim())));
+    && (D.fulfil==='pickup' || (String(D.recipName||'').trim() && String(D.addr||'').trim() && (!sh || String(D.recipPhone||'').trim())))); };
   // Every photo of an item: the first beside it, the rest in a row under the name; tap to enlarge.
   const ph = (u, cls) => '<button type="button" class="ph'+(cls?' '+cls:'')+'" data-src="'+esc(u)+'" aria-label="'+t('photo')+'"><img src="'+esc(u)+'" alt="" loading="lazy" onerror="this.style.opacity=0"></button>';
   const itemRow = it => { if (!it) return ''; const im = it.images||[]; return '<div class="item">'+(im[0]?ph(im[0]):'')+'<div class="t"><b>'+esc(it.name)+'</b>'+(it.qty>1?'<small>× '+it.qty+'</small>':'')+(it.note?'<small class="fn"><span class="fl">'+t('fnote')+'</span>'+esc(it.note)+'</small>':'')
@@ -389,7 +404,7 @@ button.link{padding:0}
   const nextIc = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
   // When and to whom, in two short lines under the flowers.
   const whoHtml = () => { const pk = D.fulfil==='pickup';
-    const when = [pk ? t('pick') : t('deliv'), fmtDate(D.dueDate), D.dueTime].filter(Boolean).join(', ');
+    const when = D.fulfil==='shipping' ? t('shipL') : [pk ? t('pick') : t('deliv'), fmtDate(D.dueDate), D.dueTime].filter(Boolean).join(', ');
     return '<div class="who"><b>'+esc(when)+'</b>'+(!pk && D.recipName ? '<br>'+esc(t('to')+' '+D.recipName) : '')+'</div>'; };
   // The order as one card: flowers, fee, total, when and who; everything else folds away.
   const orderCard = (withTotal, tag, extra) => '<div class="card">'+(D.items||[]).map(itemRow).join('')+feeRow()
@@ -403,6 +418,7 @@ button.link{padding:0}
   let feeSeq = 0, feeTimer = null;
   function quoteFee(delay){
     clearTimeout(feeTimer);
+    if (fulfil==='shipping') { refreshItems(); return; }
     if (!D || !D.feeAuto || fulfil==='pickup') return;
     feeTimer = setTimeout(async () => {
       const a = (document.getElementById('f-addr')||{}).value || '';
@@ -429,14 +445,16 @@ button.link{padding:0}
   const has = k => !!String(D[k]||'').trim();
   // The name as the customer gave it (a first word alone reads wrong for many Chinese names).
   const firstName = () => { const n = String(D.name||'').trim(); return n.length <= 22 ? n : n.split(/\s+/)[0]; };
-  const groupsFor = pk => [
-    { k:'when', need: !D.dueDate, req: !D.dueDate },
-    { k:'time', need: !has('dueTime'), req: !has('dueTime') },
-    ...(pk ? [] : [{ k:'to', need: !has('recipName') || !has('recipPhone'), req: !has('recipName') },
+  // Courier: no date or time; the recipient's phone is needed. An order that can go by
+  // courier shows the choice (delivery, pickup, courier) until the customer has saved once.
+  const groupsFor = pk => { const sh = fulfil==='shipping'; return [
+    { k:'when', need: (!sh && !D.dueDate) || (!!D.courier && !D.submitted && !D.paid), req: !sh && !D.dueDate },
+    ...(sh ? [] : [{ k:'time', need: !has('dueTime'), req: !has('dueTime') }]),
+    ...(pk ? [] : [{ k:'to', need: !has('recipName') || !has('recipPhone'), req: !has('recipName') || (sh && !has('recipPhone')) },
                    { k:'addr', need: !has('addr'), req: !has('addr') }]),
     { k:'card', need: !D.noCard && !has('cardMsg'), req: !D.noCard && !has('cardMsg') },
     { k:'you', need: !has('name') || !has('contact'), req: !has('name') || !has('contact') },
-  ];
+  ]; };
   const fmtWhen = iso => { try { return new Date(iso).toLocaleString(lang==='zh'?'zh-CN':'en-GB', { weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit' }); } catch(_) { return ''; } };
   const isPdf = u => /\.pdf($|\?)/i.test(String(u||''));
   // Live: the pay page waits for staff to verify the payment; tracking follows the order.
@@ -450,7 +468,7 @@ button.link{padding:0}
       const r = await api({ mode:'form-get', lite:true }).catch(() => null);
       if (r && r.ok && r.j) {
         const sig = x => JSON.stringify([x.paid, x.state, x.orderNo, x.track, x.slips, x.deliveryFee]);
-        if (sig(r.j) !== sig(D) && view!=='form') { D = { ...r.j, _cards: D._cards }; view = viewFor(); render(); return; }
+        if (sig(r.j) !== sig(D) && view!=='form') { D = { ...r.j, _cards: D._cards, courier: r.j.courier !== undefined ? r.j.courier : D.courier }; view = viewFor(); render(); return; }
       }
       poll(ms);
     }, ms);
@@ -468,21 +486,27 @@ button.link{padding:0}
     if (D.state==='locked') view = 'done';
     if (view==='done') {
       // Tracking: one link from payment to the door (staff steps in BloomFlow drive it).
-      const tr = D.track || {}, pk = D.fulfil==='pickup', to = !pk ? String(D.recipName||'').trim() : '';
-      const steps = [
+      const tr = D.track || {}, pk = D.fulfil==='pickup', sh = D.fulfil==='shipping', to = !pk ? String(D.recipName||'').trim() : '';
+      const trkHtml = tr.trk ? '<div class="trk"><span>'+t('trkL')+'</span> <b class="num">'+esc(tr.trk)+'</b> <button class="copy" type="button" data-copy="'+esc(tr.trk)+'">'+t('copy')+'</button></div>' : '';
+      const steps = sh ? [
+        { l: D.paid && !D.orderNo ? t('paidRecv') : t('stConf'), done: true, at: tr.confirmedAt },
+        { l: t('stPack'), done: !!tr.done, now: !!(tr.prep || tr.ready), at: tr.readyAt },
+        { l: t('stShip'), done: !!tr.done, at: tr.doneAt, extra: tr.done ? trkHtml : '' },
+      ] : [
         { l: D.paid && !D.orderNo ? t('paidRecv') : t('stConf'), done: true, at: tr.confirmedAt },
         { l: t('stPrep'), done: !!(tr.ready || tr.otwAt || tr.done), now: !!tr.prep, at: tr.readyAt },
         pk ? { l: t('stReady'), done: !!tr.done, now: !!tr.ready, at: tr.readyAt }
            : { l: t('stOtw'), done: !!tr.done, now: !!tr.otwAt, at: tr.otwAt },
         { l: pk ? t('stPicked') : t('stDel'), done: !!tr.done, at: tr.doneAt, photos: tr.done ? (tr.photos||[]) : [] },
       ];
-      const head = tr.done ? (pk ? t('stPicked') : (to ? t('hDelTo').replace('{n}', to) : t('stDel')))
+      const head = sh ? (tr.done ? t('stShip') : (tr.prep || tr.ready) ? t('stPack') : (D.paid && !D.orderNo ? t('paidRecv') : t('h1done')))
+        : tr.done ? (pk ? t('stPicked') : (to ? t('hDelTo').replace('{n}', to) : t('stDel')))
         : (!pk && tr.otwAt) ? (to ? t('hOtwTo').replace('{n}', to) : t('stOtw'))
         : (pk && tr.ready) ? t('stReady') : tr.prep ? t('stPrep') : (D.paid && !D.orderNo ? t('paidRecv') : t('h1done'));
       const tl = '<ol class="tl">'+steps.map(s => '<li class="'+(s.done?'done':(s.now?'now':''))+'"'+(s.now&&!s.done?' aria-current="step"':'')+'><span class="dot" aria-hidden="true">'
         + (s.done ? '<svg width="12" height="12" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3"/></svg>' : '')
         + '</span><div><b>'+esc(s.l)+'</b>'+(s.at && (s.done||s.now) ? '<small>'+esc(fmtWhen(s.at))+'</small>' : '')
-        + (s.photos && s.photos.length ? '<div class="pp">'+s.photos.map(u => ph(u)).join('')+'</div>' : '')+'</div></li>').join('')+'</ol>';
+        + (s.extra || '') + (s.photos && s.photos.length ? '<div class="pp">'+s.photos.map(u => ph(u)).join('')+'</div>' : '')+'</div></li>').join('')+'</ol>';
       app.innerHTML = '<h1>'+esc(head)+'</h1><p class="ref">'+(D.orderNo ? t('ordno')+' <span class="num">'+esc(D.orderNo)+'</span>' : t('ref')+' <span class="num">'+esc(D.ref)+'</span>')+'</p>'
         + '<div class="card">'+tl+'</div>'
         + orderCard(true, D.paid ? '<span class="tag">'+t('paidTag')+'</span>' : '<span class="tag wait">'+t('pend')+'</span>', D.state==='open' ? '<button class="link" type="button" id="edit">'+t('edit')+'</button>' : '')
@@ -540,10 +564,12 @@ button.link{padding:0}
         if (r.ok && r.j) { D.slips = r.j.slips || []; D.slip = D.slips.length > 0; if (!D.slip) slipState = ''; render(); } else { b.disabled = false; toast(t('err')); } });
       const s=document.getElementById('slip'); if (s) s.onchange = () => upload(s.files && s.files[0]);
       const ed=document.getElementById('edit'); if (ed) ed.onclick = () => { view='form'; render(); window.scrollTo(0,0); };
+      document.querySelectorAll('[data-copy]').forEach(c => c.onclick = () => { try { navigator.clipboard.writeText(c.dataset.copy); } catch(_) {} toast(t('copied')); });
       livePoll();
       return;
     }
-    fulfil = D.fulfil === 'pickup' ? 'pickup' : 'delivery';
+    fulfil = (D.fulfil === 'pickup' || D.fulfil === 'shipping') ? D.fulfil : 'delivery';
+    const sh = fulfil==='shipping';
     const pk = fulfil==='pickup';
     const G = groupsFor(pk); G.forEach(g => { if (g.need) asked.add(g.k); });
     const Q = k => asked.has(k) && G.some(g => g.k===k);
@@ -551,8 +577,8 @@ button.link{padding:0}
     const head = left ? (firstName() ? t('almost')+(lang==='zh'?'，':', ')+firstName() : t('almost')) : t('h1chk');
     // What we already have, one line each, with Change.
     const hv = (label, val, g) => String(val||'').trim() ? '<div class="r"><span>'+label+'</span><b>'+esc(val)+'</b><button type="button" class="link chg" data-open="'+g+'">'+t('change')+'</button></div>' : '';
-    const have = (Q('when') ? '' : hv(pk ? t('pick') : t('deliv'), fmtDate(D.dueDate), 'when'))
-      + (Q('time') ? '' : hv(t('time'), String(D.dueTime||'').replace(' - ',' – '), 'time'))
+    const have = (Q('when') ? '' : sh ? hv(t('ship'), t('shipL'), 'when') : hv(pk ? t('pick') : t('deliv'), fmtDate(D.dueDate), 'when'))
+      + (Q('time') || sh ? '' : hv(t('time'), String(D.dueTime||'').replace(' - ',' – '), 'time'))
       + (pk ? (Q('when') ? '' : hv(t('collS'), String(D.recipName||'').trim()===String(D.name||'').trim() ? '' : D.recipName, 'when'))
             : (Q('to') ? '' : hv(t('to'), [D.recipName, D.recipPhone].filter(x => String(x||'').trim()).join(', '), 'to'))
               + (Q('addr') ? '' : hv(t('addrS'), [D.recipCompany, D.addr].filter(x => String(x||'').trim()).join('\n'), 'addr') + hv(t('instrS'), D.deliveryInstr, 'addr')))
@@ -567,11 +593,12 @@ button.link{padding:0}
       + (complete() ? '' : D.paid ? '<div class="box">'+t('paidFill')+'</div>' : (D.slip ? '<div class="box">'+t('slipFill')+'</div>' : ''))
       + '<div class="card"><h2>'+t('your')+'</h2><div id="items">'+(Q('card') ? formItemsHtml() : (D.items||[]).map(itemRow).join(''))+'</div><div id="tot">'+feeRow()+'</div>'
       + (have ? '<div class="have">'+have+'</div>' : '')+'</div>'
-      + (Q('when') ? qc('when', t('getting'), '<div class="f"><div class="seg"><button type="button" data-fl="delivery" class="'+(pk?'':'on')+'"'+(D.paid?' disabled':'')+'>'+t('deliv')+'</button><button type="button" data-fl="pickup" class="'+(pk?'on':'')+'"'+(D.paid?' disabled':'')+'>'+t('pick')+'</button></div></div>'
-          + (pk ? shopHtml() : '') + field('dueDate',(pk?t('pdate'):t('ddate'))+REQ,D.dueDate,'type="date" min="'+todayIso()+'"')
+      + (Q('when') ? qc('when', t(D.courier || sh ? 'getting3' : 'getting'), '<div class="f"><div class="seg"><button type="button" data-fl="delivery" class="'+(pk||sh?'':'on')+'"'+(D.paid?' disabled':'')+'>'+t('deliv')+'</button><button type="button" data-fl="pickup" class="'+(pk?'on':'')+'"'+(D.paid?' disabled':'')+'>'+t('pick')+'</button>'
+          + (D.courier || sh ? '<button type="button" data-fl="shipping" class="'+(sh?'on':'')+'"'+(D.paid?' disabled':'')+'>'+t('ship')+'</button>' : '')+'</div></div>'
+          + (pk ? shopHtml() : '') + (sh ? '<p class="cap">'+t('shipNote')+'</p>' : field('dueDate',(pk?t('pdate'):t('ddate'))+REQ,D.dueDate,'type="date" min="'+todayIso()+'"'))
           + (pk ? field('collector',t('collector'),String(D.recipName||'').trim()===String(D.name||'').trim()?'':D.recipName,'autocomplete="off"') : '')) : (pk ? shopHtml() : ''))
       + (Q('time') ? qc('time', (pk?t('ptime'):t('dtime'))+REQ, timeHtml(pk, true)) : '')
-      + (Q('to') ? qc('to', t('recipQ'), '<div class="two">'+field('recipName',t('rname')+REQ,D.recipName,'')+field('recipPhone',t('rphone'),D.recipPhone,'inputmode="tel" class="num" placeholder="+60"')+'</div>') : '')
+      + (Q('to') ? qc('to', t('recipQ'), '<div class="two">'+field('recipName',t('rname')+REQ,D.recipName,'')+field('recipPhone',t('rphone')+(sh?REQ:''),D.recipPhone,'inputmode="tel" class="num" placeholder="+60"')+'</div>') : '')
       + (Q('addr') ? qc('addr', t('addr'), field('recipCompany',t('company'),D.recipCompany,'autocomplete="organization"')
           + '<div class="f addr" id="w-addr"><label for="f-addr">'+t('addr')+REQ+'</label><textarea id="f-addr" class="grow" rows="1" autocomplete="off">'+esc(D.addr)+'</textarea><div class="hits" id="hits"></div><div class="err">'+t('need')+'</div><div class="msg'+(D.feeOut&&D.feeAuto?' info':'')+'" id="addr-msg">'+(D.feeOut&&D.feeAuto?outMsg():'')+'</div></div>'
           + field('deliveryInstr',t('instr'),D.deliveryInstr,'',true)) : '')
@@ -625,24 +652,25 @@ button.link{padding:0}
 
   async function submit(){
     keep();
-    const req = ['name','contact','dueDate','dueTime'].concat(fulfil==='pickup' ? [] : ['recipName','addr']);
+    const req = fulfil==='shipping' ? ['name','contact','recipName','recipPhone','addr'] : ['name','contact','dueDate','dueTime'].concat(fulfil==='pickup' ? [] : ['recipName','addr']);
     // A card message under at least one flower, unless none is needed.
     const cardBad = !D.noCard && !String(D.cardMsg||'').trim();
     let first = null; document.querySelectorAll('.cardf').forEach(w => { w.classList.toggle('bad', cardBad); if (cardBad && !first) first = w; });
     req.forEach(k => { const w = document.getElementById('w-'+k); const bad = !String(D[k]||'').trim(); if (w) w.classList.toggle('bad', bad); if (bad && !first) first = w; });
     if (first) { first.scrollIntoView({ block:'center' }); const i = first.querySelector('input:not([type=hidden]),textarea,[data-tv]'); if (i) i.focus(); return; }
     const addrStop = msg => { const w = document.getElementById('w-addr'); addrMsg(msg); if (w) w.scrollIntoView({ block:'center' }); };
-    if (D.feeAuto && fulfil!=='pickup') {
+    if ((D.feeAuto && fulfil!=='pickup') || fulfil==='shipping') {
       if (!/\b\d{5}\b/.test(D.addr||'')) { addrStop(esc(t('feePc'))); return; }
     }
     const go = document.getElementById('go'); go.disabled = true; go.textContent = t('saving');
     const rN = D.recipName, rP = fulfil==='pickup' ? '' : D.recipPhone;
-    const r = await api({ mode:'form-save', fields:{ name:D.name, contact:D.contact, email:D.email, recipName:rN, recipPhone:rP, recipCompany:D.recipCompany, noCard:!!D.noCard, fulfil, dueDate:D.dueDate, dueTime:D.dueTime, addr:D.addr, deliveryInstr:D.deliveryInstr, cardMsg:D.cardMsg, custNote:D.custNote } });
-    if (r.ok) { D = { ...r.j, _cards: D._cards }; view = viewFor(); render(); window.scrollTo(0,0); return; }
+    const r = await api({ mode:'form-save', fields:{ name:D.name, contact:D.contact, email:D.email, recipName:rN, recipPhone:rP, recipCompany:D.recipCompany, noCard:!!D.noCard, fulfil, dueDate:fulfil==='shipping' ? '' : D.dueDate, dueTime:fulfil==='shipping' ? '' : D.dueTime, addr:D.addr, deliveryInstr:D.deliveryInstr, cardMsg:D.cardMsg, custNote:D.custNote } });
+    if (r.ok) { D = { ...r.j, _cards: D._cards, courier: D.courier }; view = viewFor(); render(); window.scrollTo(0,0); return; }
     if (r.status===409) { await load(); return; }
     go.disabled = false; go.textContent = D.paid ? t('savech') : t('next');
     const e = r.j && r.j.error;
     if (e==='need_postcode') { addrStop(esc(t('feePc'))); return; }
+    if (e==='no_courier') { D.courier = false; D.fulfil = 'delivery'; render(); toast(t('noCourier')); return; }
     if (e==='missing') { await load(); toast(t('need')); return; }
     toast(t('err'));
   }

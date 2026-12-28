@@ -135,6 +135,7 @@
           <button class="f-btn" data-f="tomorrow">Tomorrow</button>
           <button class="f-btn" data-f="week">This week</button>
           <button class="f-btn" data-f="all">All upcoming</button>
+          <button class="f-btn" data-f="courier">Courier</button>
         </div>
         <div class="ord-pop">
       <button id="cal-toggle-btn" class="ord-pick" type="button" onclick="toggleCalendar()">
@@ -1082,6 +1083,7 @@ Address: 12 Jalan Bunga, Penang"></textarea>
         <div class="oseg-row" style="margin-bottom:12px">
           <button type="button" id="fu-fulfil-del" class="oseg on" onclick="_fuFulfilSet('delivery')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><rect x="1" y="4" width="14" height="12" rx="2"/><path d="M15 8h4l3 3v5h-7"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></svg> Delivery</button>
           <button type="button" id="fu-fulfil-pick" class="oseg" onclick="_fuFulfilSet('pickup')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg> Self collect</button>
+          <button type="button" id="fu-fulfil-ship" class="oseg" onclick="_fuFulfilSet('shipping')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg> Courier</button>
         </div>
         <div class="fg fg-2">
           <div class="ff"><label class="ff-l">Order Date</label><input id="fu-order-date" type="date"></div>
@@ -1679,6 +1681,8 @@ let LANG = localStorage.getItem('flori-lang') || 'en';
 // aria-label) against these keys, so BOTH static HTML and JS-rendered content get
 // translated without per-element markup. Add any English phrase here to translate it.
 const I18N_ZH = {
+  'Courier':'快递','To pack':'待包装','Packed':'已包装','Shipped':'已寄出','Pack today':'今天要寄','Mark shipped':'标记已寄出',
+  'Tracking number':'快递单号','Email the customer':'Email 通知顾客','Open WhatsApp with the message':'打开 WhatsApp 讯息','Packed, waiting for pickup':'已包装，等快递来收',
   // Header / nav
   'Sync Orders':'同步订单','Operations':'操作','Admin':'管理','Stock':'库存',
   'Dashboard':'仪表板','Daily Orders':'每日订单','Follow-up List':'跟进清单','New Orders':'新订单','Needs action':'待处理','In Shopify':'已在 Shopify','Done':'完成','Enquiry':'询问中','Ready for Shopify':'可送 Shopify','Record payment':'记录付款','Mark as paid':'确认已付款','Pay later':'稍后付款','Send to Shopify':'送去 Shopify','Open draft':'打开草稿','Delivery instructions':'送货指示','Move back to Enquiry':'退回询问中','Customers':'顾客',
@@ -4227,6 +4231,7 @@ function filteredOrders() {
     );
   }
 
+  if (orderFilter === 'courier' && !calFilter) return _courierList();
   let list = ORDERS;
 
   // ── TIME dimension (the tabs: Today / Tomorrow / This Week / All) ──
@@ -5147,6 +5152,59 @@ function _ringSVG(value, pct, color){
   const r=25, c=2*Math.PI*r, off=c*(1-Math.max(0,Math.min(1,pct||0)));
   return '<svg width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="'+r+'" fill="none" stroke="var(--c-border)" stroke-width="6"/><circle cx="28" cy="28" r="'+r+'" fill="none" stroke="'+color+'" stroke-width="6" stroke-linecap="round" stroke-dasharray="'+c.toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'" transform="rotate(-90 28 28)"/><text x="28" y="33" text-anchor="middle" font-size="16" font-weight="700" fill="var(--c-ink)">'+value+'</text></svg>';
 }
+// ── Courier orders (GDEX) ── no due date: the website and BloomFlow write "邮寄 Shipping" as the
+// time. Packed = ready; Shipped = fulfilled, with delivered_by "GDEX <tracking no.>".
+function _isCourier(o){ return !!o && /邮寄|shipping/i.test(String(o.dueTime||'')); }
+function _courierFee(addr){ const m=String(addr||'').match(/\b\d{5}\b/g); if(!m) return null; const n=parseInt(m[m.length-1],10); return (n>=87000&&n<=98999)?50:25; }
+function _courierTrk(o){ const d=String((o&&o.deliveredBy)||''); return /^GDEX\s+\S+/.test(d) ? d.replace(/^GDEX\s+/,'') : ''; }
+function _courierState(o){ return o.fulfilled ? 'shipped' : o.ready ? 'packed' : 'pack'; }
+function _courierLate(o){ return !o.fulfilled && !o.ready && (Date.now()-(Date.parse(o.createdAt||'')||Date.now())) > 2*86400000; }
+function _courierList(){ const cut=Date.now()-3*86400000;
+  return ORDERS.filter(o=>_isCourier(o) && (!o.fulfilled || (Date.parse(o.fulfilledAt||o.deliveredAt||'')||0) > cut))
+    .sort((a,b)=>(a.fulfilled?1:0)-(b.fulfilled?1:0) || String(a.createdAt||'').localeCompare(String(b.createdAt||''))); }
+function goCourier(){ goPage('orders'); setTimeout(()=>{ const b=document.querySelector('[data-f="courier"]'); if(b) b.click(); }, 30); }
+function _courierWaText(o, no){
+  const first=String(o.customer||o.recipName||'').trim().split(/\s+/)[0]||'';
+  return 'Hi'+(first?' '+first:'')+', your order '+(o.name||'')+' has been shipped. Tracking number: '+no+'\nTrack it here: https://gdexpress.com/tracking/?consignmentno='+encodeURIComponent(no)+'\nIt usually arrives in 3–5 business days.\n\nBamboo Green Florist';
+}
+function openShipModal(id){
+  const o=ORDERS.find(x=>x.id===id); if(!o) return;
+  let m=document.getElementById('m-ship');
+  if(!m){ m=document.createElement('div'); m.id='m-ship'; m.className='modal'; document.body.appendChild(m); }
+  const where=(String(o.address||'').match(/\b\d{5}\s+[^,]+/)||[''])[0];
+  const X='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+  const tick='display:flex;gap:8px;align-items:center;font-size:12.5px;margin-top:10px;cursor:pointer';
+  m.innerHTML='<div class="mc" style="max-width:400px"><div class="mc-hdr"><div class="mc-ttl">Shipped '+esc(o.name||'')+'</div><button class="mc-x" aria-label="Close" onclick="closeModal(\'m-ship\')">'+X+'</button></div><div class="mc-body">'
+    +'<div style="font-size:12px;color:var(--c-muted);line-height:1.5;margin-bottom:12px">'+esc(o.product||'')+'<br>'+esc([o.recipName||o.customer, where].filter(Boolean).join(', '))+'</div>'
+    +'<div class="ff"><label class="ff-l" for="ship-no">Tracking number</label><input id="ship-no" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="MY17104164151"></div>'
+    +'<label style="'+tick+'"><input type="checkbox" id="ship-email" checked> Email the customer</label>'
+    +'<label style="'+tick+'"><input type="checkbox" id="ship-wa" checked> Open WhatsApp with the message</label>'
+    +'<div class="btn-row" style="margin-top:14px"><button class="btn btn-primary" style="flex:1" onclick="confirmShip(\''+o.id+'\')">Mark shipped</button><button class="btn btn-ghost" onclick="closeModal(\'m-ship\')">Cancel</button></div></div></div>';
+  openModal('m-ship'); setTimeout(()=>{ const i=document.getElementById('ship-no'); if(i) i.focus(); }, 60);
+}
+async function confirmShip(id){
+  const o=ORDERS.find(x=>x.id===id); if(!o) return;
+  const inp=document.getElementById('ship-no'), no=String(inp&&inp.value||'').trim().toUpperCase().replace(/\s+/g,'');
+  if(!/^[A-Z0-9-]{6,40}$/.test(no)){ toast('Enter the tracking number'); if(inp) inp.focus(); return; }
+  const email=!!(document.getElementById('ship-email')||{}).checked, wa=!!(document.getElementById('ship-wa')||{}).checked;
+  // WhatsApp opens now, while the tap still counts (a window opened after awaits is blocked).
+  if (wa){ const ph=String(_e164(o.custPhone||o.recipPhone||'')||'').replace(/\D/g,'');
+    if (ph) window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(_courierWaText(o,no)), '_blank', 'noopener'); else toast('No phone number on this order'); }
+  closeModal('m-ship');
+  const prevAt=o.deliveredAt, prevBy=o.deliveredBy;
+  o.deliveredAt=new Date().toISOString(); o.deliveredBy='GDEX '+no;
+  const done=()=>{ o.ready=true; o.fulfilled=true; _stampDone(o); _patchDone(o); if(typeof _applyBOM==='function')_applyBOM(); renderHome(); renderOrders(); if(typeof closeDP==='function') closeDP(); };
+  if (o.src!=='shopify'){ done(); toast('Marked shipped'); return; }
+  toast('Updating Shopify…');
+  try {
+    const r=await fulfillInShopify(o, email, { number:no, url:'https://gdexpress.com/tracking/?consignmentno='+encodeURIComponent(no) });
+    done(); toast(r.already ? 'Marked shipped (already fulfilled in Shopify)' : 'Marked shipped'+(email?', customer emailed':''));
+  } catch(e){
+    const msg=String((e&&e.message)||e);
+    if (confirm("Couldn't update Shopify:\n"+msg+"\n\nMark shipped in BloomFlow anyway?")){ done(); toast('Marked shipped in BloomFlow only'); }
+    else { o.deliveredAt=prevAt; o.deliveredBy=prevBy; toast('Cancelled'); }
+  }
+}
 function _renderStaffDash(el){
   const t0=today0(), t1=new Date(t0.getTime()+86400000), todayStr=tdi(t0);
   const todayO=ORDERS.filter(o=>(o.dateObj&&o.dateObj>=t0&&o.dateObj<t1)||(o.fulfilled&&o.createdAt&&o.createdAt.slice(0,10)===todayStr));
@@ -5206,6 +5264,17 @@ function _renderStaffDash(el){
       return '<div onclick="goPage(\'followup\')" style="display:flex;align-items:center;gap:8px;padding:8px 0;'+(i?'border-top:1px solid var(--c-border);':'')+'cursor:pointer"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(f.name||'—')+'</div><div style="font-size:11px;color:var(--c-muted)">'+esc(reason)+(f.orderNo?' · '+esc(f.orderNo):'')+'</div></div>'+(unpaid?'<span style="font-size:10.5px;background:var(--p-peach,#fbe3d6);color:var(--p-peach-ink,#a65b2e);padding:2px 8px;border-radius:99px;font-weight:700">Unpaid</span>':'')+'</div>';
     }).join(''):'<div style="font-size:12px;color:var(--c-muted);padding:6px 0">No follow-ups pending</div>')
     +'</div>'):'';
+  // ── courier card (everyone: florists pack them) — open orders, plus ones shipped in the last 3 days ──
+  const cL=_courierList(), cOpen=cL.filter(o=>!o.fulfilled).length;
+  const courierCard=cL.length?('<div style="'+GL('rgba(238,233,250,.6)')+';padding:13px 16px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:2px"><span style="font-weight:700;font-size:12.5px;color:#5B3FA0">Courier</span>'
+    +(cOpen?'<span style="background:#5B3FA0;color:#fff;border-radius:99px;font-size:10.5px;font-weight:700;padding:1px 7px">'+cOpen+'</span>':'')
+    +'<button onclick="goCourier()" style="margin-left:auto;border:none;background:none;color:var(--c-muted);font-size:11.5px;cursor:pointer;font-family:inherit">View all</button></div>'
+    +cL.slice(0,5).map((o,i)=>{ const st=_courierState(o), late=_courierLate(o);
+      const pill=st==='shipped'?['Shipped','#E3ECF7','#0C447C']:st==='packed'?['Packed','#E6F0DA','#3B6D11']:late?['Pack today','#F9E1DC','#993C1D']:['To pack','#FBEEDB','#854F0B'];
+      const where=(String(o.address||'').match(/\b\d{5}\s+[^,]+/)||[''])[0];
+      return '<div onclick="openDP(\''+o.id+'\')" style="display:flex;align-items:center;gap:8px;padding:8px 0;'+(i?'border-top:1px solid var(--c-border);':'')+'cursor:pointer"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(String(o.product||'').replace(/^CNY 2027 \| /,''))+'</div><div style="font-size:11.5px;color:var(--c-muted)">'+esc([o.name, where].filter(Boolean).join(', '))+'</div></div>'
+        +'<span style="flex:none;font-size:10.5px;font-weight:600;border-radius:99px;padding:2px 8px;background:'+pill[1]+';color:'+pill[2]+'">'+pill[0]+'</span></div>'; }).join('')
+    +'</div>'):'';
   // Admin-only segmented switch into the (old) business dashboard; staff never see it.
   const seg=canSwitch?('<div style="margin-left:auto;flex:none;display:flex;background:rgba(255,255,255,.65);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.8);border-radius:99px;padding:3px;align-self:flex-start">'
     +'<span style="padding:5px 14px;border-radius:99px;background:var(--c-burg);color:var(--c-bg);font-size:11.5px;font-weight:700">Team</span>'
@@ -5227,7 +5296,7 @@ function _renderStaffDash(el){
       return '<div class="h-cols"><div class="h-col-main">'
         +(_desk?'':todoDiv)+runBlock+'<div id="home-tmr"></div>'
       +'</div><div class="h-col-side">'
-        +(_desk?todoDiv:'')+delCard+cakeCard+fuCard
+        +(_desk?todoDiv:'')+courierCard+delCard+cakeCard+fuCard
       +'</div></div>';
     })();
   renderTodos();
@@ -6254,6 +6323,13 @@ function renderOrders() {
       const stats = '<span class="ord-gc">'+[gP?gP+' to make':'', gR?gR+' ready':'', gF?gF+' done':''].filter(Boolean).join(', ')+'</span>';
       html += `<div class="ord-grp"><div class="ord-grp-dot"></div><div class="ord-grp-lbl">${lbl}</div><div class="ord-grp-stats">${stats}</div><div class="ord-gline"></div></div>`;
       html += g.items.map(u=>orderCard(u.o, u.item, u.idx)).join('');
+    });
+  } else if (orderFilter === 'courier' && !srch && !calFilter) {
+    // Courier: no delivery date, so by what is left to do, oldest order first.
+    [['pack','To pack'], ['packed','Packed, waiting for pickup'], ['shipped','Shipped']].forEach(([st, lbl]) => {
+      const g = list.filter(o => _courierState(o)===st); if (!g.length) return;
+      html += '<div class="ord-grp"><div class="ord-grp-lbl">'+lbl+'</div><span class="ord-grp-n">'+g.length+'</span></div>';
+      html += g.map(o => orderCardConsolidated(o, { byState:true })).join('');
     });
   } else if (_oneDay) {
     // One day: grouped by what is left to do (To make / Ready / Done); urgent first within
@@ -9588,9 +9664,10 @@ async function createShopifyDraft() {
   // recipient the shipping address. Date/Time/Paid By are always present (blank if
   // unknown) so staff can fill them in during the final check in Shopify.
   const customAttributes = [
-    { key:'Order Fulfillment Type', value: f.fulfil==='pickup' ? 'Self Collect' : 'Local Delivery' },
-    { key:'Order Due Date', value: f.dueDate ? _fmtDDMM(f.dueDate) : '' },
-    { key:'Order Due Time', value: f.dueTime || '' },
+    // Courier: written the way the website writes it (type Shipping, date and time "邮寄 Shipping").
+    { key:'Order Fulfillment Type', value: f.fulfil==='pickup' ? 'Self Collect' : f.fulfil==='shipping' ? 'Shipping' : 'Local Delivery' },
+    { key:'Order Due Date', value: f.fulfil==='shipping' ? '邮寄 Shipping' : f.dueDate ? _fmtDDMM(f.dueDate) : '' },
+    { key:'Order Due Time', value: f.fulfil==='shipping' ? '邮寄 Shipping' : (f.dueTime || '') },
     // The payment note rides in the same Paid By line, e.g. "Bank transfer, pbb RM400, 5/11".
     { key:'Paid By', value: _fuPaidByLine(f) },
   ];
@@ -9611,8 +9688,9 @@ async function createShopifyDraft() {
   (f.itemList||[]).forEach(it => (it.images||[]).forEach(u => { if (/^https?:\/\//.test(u||'') && !_fuPhotos.includes(u)) _fuPhotos.push(u); }));
   if (_fuPhotos.length) customAttributes.push({ key:'BloomFlow Photos', value: _fuPhotos.slice(0,12).join(' , ') });
   // Clean, useful tags: fulfilment type + delivery date (no internal codes).
-  const tags = [ f.fulfil==='pickup' ? 'Self Collect' : 'Local Delivery' ];
-  if (f.dueDate) tags.push(_fmtDDMM(f.dueDate));
+  const tags = [ f.fulfil==='pickup' ? 'Self Collect' : f.fulfil==='shipping' ? 'Shipping' : 'Local Delivery' ];
+  if (f.dueDate && f.fulfil!=='shipping') tags.push(_fmtDDMM(f.dueDate));
+  if (f.fulfil==='shipping'){ const pc=(String(f.addr||'').match(/\b\d{5}\b/g)||[]).pop(); if(pc) customAttributes.push({ key:'Shipping Postcode', value: pc }); }
 
   const btn = document.getElementById('fu-draft-create-btn');
   if (btn) { btn.disabled = true; btn.textContent = 'Creating…'; }
@@ -9676,6 +9754,9 @@ async function createShopifyDraft() {
     // delivery → a "Delivery" line carrying the fee.
     if (f.fulfil === 'pickup') {
       input.shippingLine = { title: 'Self Collect', price: '0.00' };
+    } else if (f.fulfil === 'shipping') {
+      const _east = _courierFee(f.addr) === 50;
+      input.shippingLine = { title: _east ? 'Standard Courier (5–7 business days)' : 'Standard Courier (3–5 business days)', price: (parseFloat(f.deliveryFee) || _courierFee(f.addr) || 25).toFixed(2) };
     } else if (parseFloat(f.deliveryFee) > 0) {
       input.shippingLine = { title: 'Delivery', price: parseFloat(f.deliveryFee).toFixed(2) };
     }
@@ -10075,7 +10156,7 @@ function renderFollowup() {
       + (f.dueTime ? '<span class="t">'+(String(f.dueTime).length<=15 ? esc(f.dueTime).replace(/ /g,'&nbsp;') : esc(f.dueTime))+'</span>' : '')
       + (late ? '<span class="flag late">Overdue</span>' : isTd ? '<span class="flag today">Today</span>' : '');
     const dk = _normPhone(f.contact) || String(f.name||'').trim().toLowerCase(), dn = dk ? dupCounts[dk] : 0;
-    const tags = [chLabel[f.channel]||f.channel||'', f.fulfil==='pickup'?'Pickup':'Delivery', _fuInvoiceText(f)]
+    const tags = [chLabel[f.channel]||f.channel||'', f.fulfil==='pickup'?'Pickup':f.fulfil==='shipping'?'Courier':'Delivery', _fuInvoiceText(f)]
         .filter(Boolean).map(t => '<span class="orw-tag">'+esc(t)+'</span>').join('')
       + (f.orderNo ? '<span class="orw-no num">'+esc(f.orderNo)+'</span>' : '')
       + (dn > 1 ? '<span class="orw-tag warn">'+(dn===2?'On the list twice':'On the list '+dn+' times')+'</span>' : '')
@@ -10131,7 +10212,7 @@ function openFUDP(id) {
       : isReady2
         ? 'background:var(--c-burg-lt);color:var(--c-burg);border:1px solid var(--c-dpink)'
         : 'background:var(--c-blush-bg);color:var(--c-blush);border:1px solid #f0c0b0';
-  const fulfil = f.fulfil === 'pickup' ? 'Self Collect' : 'Delivery';
+  const fulfil = f.fulfil === 'pickup' ? 'Self Collect' : f.fulfil === 'shipping' ? 'Courier' : 'Delivery';
   const isDone = isCompleted2;
   // Header
   document.getElementById('fu-dp-name').textContent = f.name;
@@ -14796,9 +14877,12 @@ function oSetChannel(ch){
 // fu-fulfil, syncs button state, and hides the delivery address for pickup.
 function _fuFulfilSet(v){
   const el=document.getElementById('fu-fulfil'); if(el) el.value=v;
-  const pk = v==='pickup';
-  const d=document.getElementById('fu-fulfil-del'); if(d) d.classList.toggle('on', !pk);
+  const pk = v==='pickup', sh = v==='shipping';
+  const d=document.getElementById('fu-fulfil-del'); if(d) d.classList.toggle('on', !pk && !sh);
   const p=document.getElementById('fu-fulfil-pick'); if(p) p.classList.toggle('on', pk);
+  const s=document.getElementById('fu-fulfil-ship'); if(s) s.classList.toggle('on', sh);
+  // Courier: the fee follows the postcode (RM25 West, RM50 East Malaysia) when none is set.
+  if (sh){ const fe=document.getElementById('fu-fee'); if(fe && !String(fe.value).trim()) fe.value = _courierFee((document.getElementById('fu-addr')||{}).value) || 25; }
   const aw=document.getElementById('fu-addr-wrap'); if(aw) aw.style.display = pk ? 'none' : '';
   const cw=document.getElementById('fu-company-wrap'); if(cw) cw.style.display = pk ? 'none' : '';
 }
@@ -15536,14 +15620,14 @@ function resetSwipe(row, reveal) {
 // own WhatsApp + email system (api/notify-manual) handles the customer notification, so Shopify
 // stays silent to avoid a duplicate email. Pass notify=true only to fall back to Shopify's own
 // email. Returns {already:true} if nothing is left to fulfill.
-async function fulfillInShopify(o, notify){
+async function fulfillInShopify(o, notify, trk){
   const gid = `gid://shopify/Order/${shopId(o.id)}`;
   const foData = await shopifyGQL(`{ order(id:"${gid}"){ fulfillmentOrders(first:10){ edges{ node{ id status } } } } }`);
   const nodes = ((foData.order && foData.order.fulfillmentOrders && foData.order.fulfillmentOrders.edges) || []).map(e=>e.node);
   const open = nodes.filter(n => n.status === 'OPEN' || n.status === 'IN_PROGRESS');
   if (!open.length) return { already:true };
   const byFO = open.map(n => `{ fulfillmentOrderId: "${n.id}" }`).join(', ');
-  const res = await shopifyGQL(`mutation { fulfillmentCreate(fulfillment: { notifyCustomer: ${notify ? 'true' : 'false'}, lineItemsByFulfillmentOrder: [${byFO}] }) { fulfillment { id status } userErrors { field message } } }`);
+  const res = await shopifyGQL(`mutation { fulfillmentCreate(fulfillment: { notifyCustomer: ${notify ? 'true' : 'false'}, ${trk ? 'trackingInfo: { '+(trk.company ? 'company: '+JSON.stringify(trk.company)+', ' : '')+'number: '+JSON.stringify(trk.number)+', url: '+JSON.stringify(trk.url)+' }, ' : ''}lineItemsByFulfillmentOrder: [${byFO}] }) { fulfillment { id status } userErrors { field message } } }`);
   const ue = (res.fulfillmentCreate && res.fulfillmentCreate.userErrors) || [];
   if (ue.length) throw new Error(ue.map(e=>e.message).join('; '));
   return { fulfillment: res.fulfillmentCreate && res.fulfillmentCreate.fulfillment };
@@ -15551,6 +15635,7 @@ async function fulfillInShopify(o, notify){
 
 async function markDelivered(id){
   const o=ORDERS.find(x=>x.id===id); if(!o) return;
+  if (_isCourier(o) && !o.fulfilled){ openShipModal(o.id); return; }
   const verb = o.type==='pickup' ? 'Picked Up' : 'Delivered';
   if (o.fulfilled){ toast('Already '+verb.toLowerCase()); return; }
   openDeliverModal(o, verb);
