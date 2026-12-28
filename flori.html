@@ -3373,10 +3373,12 @@ function _rbomRenderComps(){
         + _rbomOpts.map(o=>'<optgroup label="'+esc(o.name)+'">'+o.values.map(v=>'<option value="'+esc(v)+'"'+(v===_fv?' selected':'')+'>'+esc(v)+'</option>').join('')+'</optgroup>').join('')
         + (_fv && !_rbomOpts.some(o=>o.values.includes(_fv)) ? '<option value="'+esc(_fv)+'" selected>'+esc(_fv)+'</option>' : '')
       + '</select>' : '';
-    return '<div class="rbom-row"><div style="flex:1;min-width:0"><div style="font-weight:600;font-size:14px">'+esc(c.name)+tag+(forSel?'':vtag)+'</div>'+line+forSel+'</div><div class="rbom-qty"><button type="button" onclick="rbomQty('+i+',-1)">−</button><b>'+(c.qty||1)+'</b><button type="button" onclick="rbomQty('+i+',1)">+</button></div><button type="button" onclick="rbomRemove('+i+')" aria-label="remove" style="border:none;background:none;color:var(--c-muted);cursor:pointer;font-size:17px;line-height:1">×</button></div>';
+    return '<div class="rbom-row"><div style="flex:1;min-width:0"><div style="font-weight:600;font-size:14px">'+esc(c.name)+tag+(forSel?'':vtag)+'</div>'+line+forSel+'</div><div class="rbom-qty"><button type="button" onclick="rbomQty('+i+',-1)">−</button><input class="rbom-qin" type="text" inputmode="decimal" aria-label="Quantity" value="'+(c.qty||1)+'" onfocus="this.select()" onkeydown="if(event.keyCode===13){event.preventDefault();this.blur();}" onchange="rbomSetQty('+i+',this.value)"><button type="button" onclick="rbomQty('+i+',1)">+</button></div><button type="button" onclick="rbomRemove('+i+')" aria-label="remove" style="border:none;background:none;color:var(--c-muted);cursor:pointer;font-size:17px;line-height:1">×</button></div>';
   }).join('') : '<div style="font-size:12px;color:var(--c-muted);padding:4px 2px">No materials yet — add below.</div>';
 }
 function rbomQty(i,d){ const c=_recEdit.components[i]; if(!c) return; const q=+(c.qty||1); c.qty = (q<1 || (q===1 && d<0)) ? (d<0 ? Math.max(0.1, Math.round((q-0.1)*10)/10) : (q+0.1>=1?1:Math.round((q+0.1)*10)/10)) : Math.max(1, q+d); _rbomRenderComps(); }
+// Typed quantity: part stems allowed (0.3 = a third of a stem), comma or dot.
+function rbomSetQty(i,v){ const c=_recEdit && _recEdit.components[i]; if(!c) return; const q=parseFloat(String(v||'').replace(',','.')); if(q>0) c.qty=Math.round(q*100)/100; _rbomRenderComps(); }
 function rbomRemove(i){ _recEdit.components.splice(i,1); _rbomRenderComps(); }
 function rbomMatSearch(q){
   const box=document.getElementById('rbom-mat-results'); if(!box) return;

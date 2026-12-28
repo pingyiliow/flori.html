@@ -572,6 +572,9 @@ body.role-driver .shell{grid-template-columns:1fr}
 .rbom-qty{display:flex;align-items:center;gap:8px;margin-left:auto}
 .rbom-qty button{width:26px;height:26px;border:1.5px solid var(--c-border);border-radius:7px;background:var(--c-surface);color:var(--c-ink);cursor:pointer;font-size:15px;display:inline-flex;align-items:center;justify-content:center}
 .rbom-qty b{min-width:16px;text-align:center;font-size:15px}
+.rbom-qin{width:46px;height:26px;border:1.5px solid transparent;border-radius:7px;background:transparent;color:var(--c-ink);font:inherit;font-size:15px;font-weight:700;text-align:center;padding:0}
+.rbom-qin:hover{border-color:var(--c-border)}
+.rbom-qin:focus-visible,.rbom-qin:focus{outline:none;border-color:var(--c-ink);background:var(--c-surface)}
 
 /* settings — collapsible advanced sections */
 .sp-more{border-top:1px solid var(--c-border);padding-top:2px}
