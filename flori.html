@@ -2689,9 +2689,15 @@ function _orderRow(o){
 // orders' base64 blobs). With no argument it upserts everything (used by sync).
 // Cache-only persist for READ paths (date/month/search/fulfilled loaders): merging remote
 // rows into memory must never trigger a bulk upsert back — loads are loads, not writes.
+// The offline cache holds only what startup loads anyway (the recent window and open orders),
+// not every month browsed: a full cache hit the 5MB limit and silently broke every other save
+// on that device (open groups, alert memory). Startup always refetches, so nothing is lost.
+function _ordCache(){ const t0=today0().getTime(), D=86400000;
+  return ORDERS.filter(o => { let d=o.dateObj ? +o.dateObj : null; if(d==null && o.dueDate){ try{ const p=pd(o.dueDate); d=p?+p:null; }catch(_){} } if(d==null||isNaN(d)) return !o.fulfilled; return d>=t0-14*D || (!o.fulfilled && d>=t0-45*D); }); }
+function _fuCache(){ const now=Date.now(); return FOLLOWUPS.filter(f => f.status!=='completed' || (now-(+f.ts||0)) < 30*86400000); }
 function _cacheOrders(){
-  try { localStorage.setItem('flori-orders', JSON.stringify(ORDERS.map(o => ({...o, dateObj:undefined})))); }
-  catch(e){ try { localStorage.setItem('flori-orders', JSON.stringify(ORDERS.map(_liteOrder))); } catch(_){} }
+  try { localStorage.setItem('flori-orders', JSON.stringify(_ordCache().map(o => ({...o, dateObj:undefined})))); }
+  catch(e){ try { localStorage.setItem('flori-orders', JSON.stringify(_ordCache().map(_liteOrder))); } catch(_){} }
 }
 // Targeted PATCH for hot single-field actions (ticks, cake, route assignment): updates ONLY
 // the named columns, so a device whose memory is stale on OTHER fields cannot regress them
@@ -2715,9 +2721,9 @@ function saveOrders(changed, onlyIds) {
   // what actually persists the data across reloads/devices. Retry with inline
   // photos stripped so the cache keeps working for everything else.
   try {
-    localStorage.setItem('flori-orders', JSON.stringify(clean));
+    localStorage.setItem('flori-orders', JSON.stringify(_ordCache().map(o => ({...o, dateObj:undefined}))));
   } catch(e) {
-    try { localStorage.setItem('flori-orders', JSON.stringify(ORDERS.map(_liteOrder))); }
+    try { localStorage.setItem('flori-orders', JSON.stringify(_ordCache().map(_liteOrder))); }
     catch(_) { /* cache full even when lean — rely on Supabase */ }
   }
   if (hasSB()) {
@@ -3253,11 +3259,12 @@ async function _recShopPush(){
   }catch(e){ console.warn('can make → Shopify failed', e&&e.message); }
   finally{ _recShopBusy=false; }
 }
-function _recOpenSet(){ try{ const a=JSON.parse(localStorage.getItem('bf-rec-open')||'null'); return Array.isArray(a)?new Set(a):null; }catch(_){ return null; } }
+let _recOpenMem=null;
+function _recOpenSet(){ if(_recOpenMem) return new Set(_recOpenMem); try{ const a=JSON.parse(localStorage.getItem('bf-rec-open')||'null'); return Array.isArray(a)?new Set(a):null; }catch(_){ return null; } }
 function recToggleGrp(k, first){
   let s=_recOpenSet(); if(!s) s=new Set(first?[first]:[]);
   if(s.has(k)) s.delete(k); else s.add(k);
-  try{ localStorage.setItem('bf-rec-open', JSON.stringify([...s])); }catch(_){}
+  _recOpenMem=[...s]; try{ localStorage.setItem('bf-rec-open', JSON.stringify(_recOpenMem)); }catch(_){}
   renderRecipes();
 }
 function recFilter(f){ _rcpFilter=f; renderRecipes(); }
@@ -3890,8 +3897,8 @@ async function loadFromSupabase(opts = {}) {
         }
       });
       _dropSupersededManualOrders();   // clear manual-draft ghosts once the real Shopify order exists
-      try { localStorage.setItem('flori-orders', JSON.stringify(ORDERS.map(o=>({...o,dateObj:undefined})))); }
-      catch(e){ try { localStorage.setItem('flori-orders', JSON.stringify(ORDERS.map(_liteOrder))); } catch(_){} }
+      try { localStorage.setItem('flori-orders', JSON.stringify(_ordCache().map(o=>({...o,dateObj:undefined})))); }
+      catch(e){ try { localStorage.setItem('flori-orders', JSON.stringify(_ordCache().map(_liteOrder))); } catch(_){} }
       rehydrateOrders(); changed = true;
       _seedOrderHashes();   // baseline = DB state, so the next bulk sync writes only real diffs
       if(typeof _lalaHydrateIds==='function') _lalaHydrateIds();   // pull Lalamove booking ids (cross-device)
@@ -3913,7 +3920,7 @@ async function loadFromSupabase(opts = {}) {
       }));
       FOLLOWUPS = (fuRes.delta ? _mergeById(FOLLOWUPS, mappedFu) : mappedFu).filter(f => !DELETED_FU.has(String(f.id)));
       mappedFu.forEach(f => { try{ _fuHash[f.id] = _rowHash(_fuRow(f)); }catch(_){} });   // as in the database: unchanged rows are not written back
-      _lsSetLean('flori-followup', FOLLOWUPS);
+      _lsSetLean('flori-followup', _fuCache());
       changed = true;
     }
     if (invRes && invRes.rows.length) {
@@ -8496,7 +8503,7 @@ function _fuRow(f){
   };
 }
 function saveFollowups() {
-  _lsSetLean('flori-followup', FOLLOWUPS);
+  _lsSetLean('flori-followup', _fuCache());
   if (hasSB()) {
     const rows = [], hashes = {};
     FOLLOWUPS.forEach(f => { if (DELETED_FU.has(String(f.id))) return; if (!f.ts) f.ts=Date.now(); const r=_fuRow(f), h=_rowHash(r); if (_fuHash[f.id]!==h){ rows.push(r); hashes[f.id]=h; } });
@@ -10950,7 +10957,7 @@ async function _bcFlush(){
       if(data && data.length) _bizPatchRows(data);
       if(data && data.length && _mergeDbOrders(data)){
         data.forEach(r=>{ try{ const o=ORDERS.find(x=>shopId(x.id)===shopId(r.id)); if(o) _rowHashes[shopId(r.id)]=_rowHash(_orderRow(o)); }catch(_){} });
-        try{ localStorage.setItem('flori-orders', JSON.stringify(ORDERS.map(o=>({...o,dateObj:undefined})))); }catch(_){}
+        try{ localStorage.setItem('flori-orders', JSON.stringify(_ordCache().map(o=>({...o,dateObj:undefined})))); }catch(_){}
         // Share the orders-realtime debounce so overlapping channels paint ONCE.
         clearTimeout(_ordRenderTimer);
         _ordRenderTimer=setTimeout(()=>{
@@ -11009,7 +11016,7 @@ function applyOrderChange(p){
     if (_o) { try { _rowHashes[key] = _rowHash(_orderRow(_o)); } catch(_){} }
   }
   // Offline cache only — must NOT call saveOrders() (that re-uploads → realtime echo loop).
-  try { localStorage.setItem('flori-orders', JSON.stringify(ORDERS.map(o => ({...o, dateObj:undefined})))); } catch(_){}
+  try { localStorage.setItem('flori-orders', JSON.stringify(_ordCache().map(o => ({...o, dateObj:undefined})))); } catch(_){}
   clearTimeout(_ordRenderTimer);
   _ordRenderTimer = setTimeout(() => {
     if (typeof renderOrders==='function') renderOrders();
