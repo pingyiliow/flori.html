@@ -96,7 +96,7 @@ export default async function handler(req, res) {
   const _ft = getAttr('Order Fulfillment Type') || getAttr('Type Of Order') || '';
   const isCourier = COURIER_RE.test(dueTime || '') || (_ft ? COURIER_RE.test(_ft)
     : ((order.shipping_lines || []).some(l => /courier|邮寄|快递|poslaju|gdex/i.test(String(l.title || ''))) || _tags.some(t => /^(shipping|courier|邮寄|快递)$/i.test(t))));
-  if (isCourier && !COURIER_RE.test(dueTime || '')) dueTime = dueTime ? dueTime + ', 邮寄 Shipping' : '邮寄 Shipping';
+  if (isCourier) dueTime = COURIER_RE.test(dueTime || '') ? (String(dueTime).replace(/邮寄\s*/g, '').trim() || 'Shipping') : (dueTime ? dueTime + ', Shipping' : 'Shipping');
 
   // Parse the free-text due_date into a real ISO date for the `due_on` column, so
   // BloomFlow can window/filter orders server-side by date (mirrors pd() in flori.html).

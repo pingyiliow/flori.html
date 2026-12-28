@@ -5163,12 +5163,12 @@ function _ringSVG(value, pct, color){
 const COURIER_RE = /邮寄|快递|寄送|shipping|courier|postage|poslaju|gdex/i;
 function _isCourier(o){ return !!o && COURIER_RE.test(String(o.dueTime||'')); }
 function _courierDue(t, attrs, n){
-  t = t || ''; if (COURIER_RE.test(t)) return t;
+  t = t || ''; if (COURIER_RE.test(t)) return t.replace(/邮寄\s*/g, '').trim() || 'Shipping';   // English only on screen
   const ft = gAttr(attrs,'Order Fulfillment Type') || gAttr(attrs,'Type Of Order') || gAttr(attrs,'Fulfillment Type') || '';
   const sl = (n && n.shippingLine && n.shippingLine.title) || '', tg = (n && Array.isArray(n.tags)) ? n.tags : [];
   // The fulfilment type decides when it is filled in (an old shipping line just called "Shipping" is no courier).
   const yes = ft ? COURIER_RE.test(ft) : (/courier|邮寄|快递|poslaju|gdex/i.test(sl) || tg.some(x => /^(shipping|courier|邮寄|快递)$/i.test(String(x).trim())));
-  return yes ? (t ? t + ', 邮寄 Shipping' : '邮寄 Shipping') : t;
+  return yes ? (t ? t + ', Shipping' : 'Shipping') : t;
 }
 function _courierFee(addr){ const m=String(addr||'').match(/\b\d{5}\b/g); if(!m) return null; const n=parseInt(m[m.length-1],10); return (n>=87000&&n<=98999)?50:25; }
 function _courierTrk(o){ const d=String((o&&o.deliveredBy)||''); return /^GDEX\s+\S+/.test(d) ? d.replace(/^GDEX\s+/,'') : ''; }
@@ -9688,8 +9688,8 @@ async function createShopifyDraft() {
   const customAttributes = [
     // Courier: written the way the website writes it (type Shipping, date and time "邮寄 Shipping").
     { key:'Order Fulfillment Type', value: f.fulfil==='pickup' ? 'Self Collect' : f.fulfil==='shipping' ? 'Shipping' : 'Local Delivery' },
-    { key:'Order Due Date', value: f.fulfil==='shipping' ? '邮寄 Shipping' : f.dueDate ? _fmtDDMM(f.dueDate) : '' },
-    { key:'Order Due Time', value: f.fulfil==='shipping' ? '邮寄 Shipping' : (f.dueTime || '') },
+    { key:'Order Due Date', value: f.fulfil==='shipping' ? 'Shipping' : f.dueDate ? _fmtDDMM(f.dueDate) : '' },
+    { key:'Order Due Time', value: f.fulfil==='shipping' ? 'Shipping' : (f.dueTime || '') },
     // The payment note rides in the same Paid By line, e.g. "Bank transfer, pbb RM400, 5/11".
     { key:'Paid By', value: _fuPaidByLine(f) },
   ];
