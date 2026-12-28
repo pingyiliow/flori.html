@@ -1379,6 +1379,17 @@ s.was{color:var(--c-muted);font-weight:400;margin-right:4px}
 .fuw-pay{font-size:12px;font-weight:500;color:var(--c-muted)}
 .fuw-pay.warn{color:var(--color-warn);font-weight:600}
 .fuw-act:empty{display:none}
+/* New Orders progress: Details, Paid, Draft, Order */
+.fu-prog{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:9px;font-size:12px;color:var(--c-muted)}
+.fu-prog span{display:inline-flex;align-items:center;gap:5px}
+.fu-prog b{width:9px;height:9px;border-radius:50%;background:var(--c-border);flex:none}
+.fu-prog .y{color:var(--c-ink)}.fu-prog .y b{background:var(--color-accent)}
+.fu-prog .later{color:var(--color-warn)}.fu-prog .later b{background:var(--color-warn)}
+.fu-prog .now{color:var(--color-warn);font-weight:600}.fu-prog .now b{background:transparent;box-shadow:inset 0 0 0 2px var(--color-warn)}
+.fu-prog .bad{color:var(--c-red);font-weight:600}.fu-prog .bad b{background:transparent;box-shadow:inset 0 0 0 2px var(--c-red)}
+.orw.fuw.hot{background:#F8E3DE;box-shadow:-12px 0 0 #F8E3DE,12px 0 0 #F8E3DE}
+.fu-act.pri{background:var(--color-accent);color:var(--color-accent-ink)}
+.fu-act.pri:hover{background:var(--color-accent-2,var(--color-accent));color:var(--color-accent-ink)}
 .fuw-act{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .fu-act2{min-height:36px;padding:0 4px;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--color-accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .fu-act2:hover{color:var(--color-accent-2)}

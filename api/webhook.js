@@ -86,9 +86,17 @@ export default async function handler(req, res) {
                   getAttr('Delivery Day') ||
                   getAttr('Due Date') || null;
 
-  const dueTime = getAttr('Order Due Time') ||
+  let dueTime = getAttr('Order Due Time') ||
                   getAttr('Translated Order Due Time') ||
                   getAttr('Delivery Time') || null;
+  // Courier orders (Shipping / Standard Courier / 邮寄 / 快递 ...): mark the due time the way the
+  // website does, so BloomFlow lists them under Courier, and tag the order Shipping in Shopify.
+  const COURIER_RE = /邮寄|快递|寄送|shipping|courier|postage|poslaju|gdex/i;
+  const _tags = String(order.tags || '').split(',').map(t => t.trim()).filter(Boolean);
+  const isCourier = COURIER_RE.test(dueTime || '') || COURIER_RE.test(getAttr('Order Fulfillment Type') || getAttr('Type Of Order') || '')
+    || (order.shipping_lines || []).some(l => COURIER_RE.test(String(l.title || '')))
+    || _tags.some(t => /^(shipping|courier|邮寄|快递)$/i.test(t));
+  if (isCourier && !COURIER_RE.test(dueTime || '')) dueTime = dueTime ? dueTime + ', 邮寄 Shipping' : '邮寄 Shipping';
 
   // Parse the free-text due_date into a real ISO date for the `due_on` column, so
   // BloomFlow can window/filter orders server-side by date (mirrors pd() in flori.html).
@@ -304,6 +312,14 @@ export default async function handler(req, res) {
       else console.log(`[Webhook] follow-up ${fuId} → completed (${order.name})`);
     }
   } catch (e) { console.error('Follow-up tag check failed:', e.message); }
+
+  if (isCourier && !order.cancelled_at && !_tags.some(t => /^shipping$/i.test(t))) {
+    try {
+      const { shop, token } = await _shopAdminToken();
+      const gid = order.admin_graphql_api_id || ('gid://shopify/Order/' + order.id);
+      await _shopGQL(shop, token, `mutation { tagsAdd(id: ${JSON.stringify(gid)}, tags: ["Shipping"]) { userErrors { message } } }`);
+    } catch (e) { console.error('[Webhook] Shipping tag failed:', e.message); }
+  }
 
   // WhatsApp order confirmation to the buyer (once per order). Never fails the webhook.
   try { await sendOrderConfirmed(sb, order, fuId, { type, due_on, dueTime }); }

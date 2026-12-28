@@ -246,8 +246,8 @@
         <button class="btn btn-primary" type="button" onclick="openAddFollowup()" style="height:40px;padding:0 18px">New order</button>
       </div>
       <div class="filters" id="fu-filters">
-        <button class="f-btn on" type="button" data-fu="needs">Needs action<span class="f-n num" id="fu-c-needs"></span></button>
-        <button class="f-btn" type="button" data-fu="shopify">In Shopify<span class="f-n num" id="fu-c-shopify"></span></button>
+        <button class="f-btn on" type="button" data-fu="todo">To do<span class="f-n num" id="fu-c-todo"></span></button>
+        <button class="f-btn" type="button" data-fu="wait">Waiting<span class="f-n num" id="fu-c-wait"></span></button>
         <button class="f-btn" type="button" data-fu="done">Done</button>
       </div>
       <div id="fu-tally" class="ord-tally fu-tally"></div>
@@ -1681,6 +1681,9 @@ let LANG = localStorage.getItem('flori-lang') || 'en';
 // aria-label) against these keys, so BOTH static HTML and JS-rendered content get
 // translated without per-element markup. Add any English phrase here to translate it.
 const I18N_ZH = {
+  'To do':'待处理','Waiting':'等顾客','Open draft':'打开草稿','Check payment':'核对付款','Drafts to finish':'未完成的草稿','Open draft in Shopify':'到 Shopify 打开草稿',
+  'It is not an order yet.':'还不是订单。','Open the draft in Shopify':'在 Shopify 打开草稿','Check it, then press Create order':'检查后按 Create order','Later':'稍后',
+  'Nothing to do now':'现在没有要处理的','No one to wait for':'没有在等的顾客','Pay later':'稍后付款','Send to Shopify':'送去 Shopify',
   'Courier':'快递','To pack':'待包装','Packed':'已包装','Shipped':'已寄出','Pack today':'今天要寄','Mark shipped':'标记已寄出',
   'Tracking number':'快递单号','Email the customer':'Email 通知顾客','Open WhatsApp with the message':'打开 WhatsApp 讯息','Packed, waiting for pickup':'已包装，等快递来收',
   // Header / nav
@@ -2210,7 +2213,7 @@ function _mapShopifyOrder(n){
   const priceData = n.currentTotalPriceSet?.shopMoney;
   const isFulfilled = n.displayFulfillmentStatus === 'FULFILLED';
   const _diA = attrs.find(a => /^(delivery instructions?|delivery note|notes to driver)$/i.test(String(a.key||'').trim()));
-  return { finStatus: n.displayFinancialStatus ? String(n.displayFinancialStatus).toLowerCase() : null, deliveryInstr: (_diA && String(_diA.value||'').trim()) || null, id:shopId(n.id), name:n.name, src:'shopify', fulfilled:isFulfilled, cancelled:!!n.cancelledAt, createdAt:n.createdAt||null, customer:[(n.customer?.firstName||''),(n.customer?.lastName||'')].filter(Boolean).join(' ')||'Guest', product:lineItems.map(i=>i.title).join(', '), lineItems, image:imgUrl, total:priceData?.amount||null, currency:priceData?.currencyCode||'MYR', dueDate:ds||null, dueTime:getDueTime(attrs), dateObj:null, type:getType(attrs), ready:false,
+  return { finStatus: n.displayFinancialStatus ? String(n.displayFinancialStatus).toLowerCase() : null, deliveryInstr: (_diA && String(_diA.value||'').trim()) || null, id:shopId(n.id), name:n.name, src:'shopify', fulfilled:isFulfilled, cancelled:!!n.cancelledAt, createdAt:n.createdAt||null, customer:[(n.customer?.firstName||''),(n.customer?.lastName||'')].filter(Boolean).join(' ')||'Guest', product:lineItems.map(i=>i.title).join(', '), lineItems, image:imgUrl, total:priceData?.amount||null, currency:priceData?.currencyCode||'MYR', dueDate:ds||null, dueTime:_courierDue(getDueTime(attrs), attrs, n), dateObj:null, type:getType(attrs), ready:false,
     recipName:n.shippingAddress?.name||null, recipPhone:n.shippingAddress?.phone||null, address:_fmtShipAddr(n.shippingAddress) };
 }
 
@@ -2223,7 +2226,7 @@ async function importOrderByName(rawName){
   toast('Importing #'+name+'…');
   try {
     const q = `{ orders(first:5, query:${JSON.stringify('name:#'+name)}) { edges { node {
-      id name createdAt updatedAt cancelledAt displayFulfillmentStatus displayFinancialStatus currentTotalPriceSet{shopMoney{amount currencyCode}}
+      id name createdAt updatedAt cancelledAt displayFulfillmentStatus tags shippingLine{title} displayFinancialStatus currentTotalPriceSet{shopMoney{amount currencyCode}}
       customer{firstName lastName} shippingAddress{formatted(withName:false) name phone address1 address2 city province zip} lineItems(first:50){edges{node{title quantity currentQuantity variantTitle sku customAttributes{key value} image{url} originalUnitPriceSet{shopMoney{amount currencyCode}} discountedUnitPriceAfterAllDiscountsSet{shopMoney{amount}} product{productType} variant{inventoryItem{id}}}}}
       customAttributes{key value} } } } }`;
     const data = await shopifyGQL(q);
@@ -2274,7 +2277,7 @@ async function importOrdersSince(fromISO){
       const after = cursor ? `, after:${JSON.stringify(cursor)}` : '';
       const q = `{ orders(first:100, query:${JSON.stringify('created_at:>='+sinceISO)}, sortKey:CREATED_AT, reverse:true${after}) {
         pageInfo { hasNextPage endCursor }
-        edges { node { id name createdAt updatedAt cancelledAt displayFulfillmentStatus displayFinancialStatus currentTotalPriceSet{shopMoney{amount currencyCode}}
+        edges { node { id name createdAt updatedAt cancelledAt displayFulfillmentStatus tags shippingLine{title} displayFinancialStatus currentTotalPriceSet{shopMoney{amount currencyCode}}
           customer{firstName lastName} shippingAddress{formatted(withName:false) name phone address1 address2 city province zip} lineItems(first:50){edges{node{title quantity currentQuantity variantTitle sku customAttributes{key value} image{url} originalUnitPriceSet{shopMoney{amount currencyCode}} discountedUnitPriceAfterAllDiscountsSet{shopMoney{amount}} product{productType} variant{inventoryItem{id}}}}}
           customAttributes{key value} } } } }`;
       let data;
@@ -2335,14 +2338,14 @@ async function syncOrders() {
   setPill(LANG === 'zh' ? '同步中…' : 'Syncing…');
   try {
     // Query 1: 250 most recent open orders
-    const q1 = `{ orders(first:250,query:"status:open",sortKey:CREATED_AT,reverse:true){ edges{node{ id name createdAt updatedAt cancelledAt displayFulfillmentStatus displayFinancialStatus currentTotalPriceSet{shopMoney{amount currencyCode}} customer{firstName lastName} shippingAddress{formatted(withName:false) name phone address1 address2 city province zip} lineItems(first:50){edges{node{title quantity currentQuantity variantTitle sku customAttributes{key value} image{url} originalUnitPriceSet{shopMoney{amount currencyCode}} discountedUnitPriceAfterAllDiscountsSet{shopMoney{amount}} product{productType} variant{inventoryItem{id}}}}} customAttributes{key value} }} } }`;
+    const q1 = `{ orders(first:250,query:"status:open",sortKey:CREATED_AT,reverse:true){ edges{node{ id name createdAt updatedAt cancelledAt displayFulfillmentStatus tags shippingLine{title} displayFinancialStatus currentTotalPriceSet{shopMoney{amount currencyCode}} customer{firstName lastName} shippingAddress{formatted(withName:false) name phone address1 address2 city province zip} lineItems(first:50){edges{node{title quantity currentQuantity variantTitle sku customAttributes{key value} image{url} originalUnitPriceSet{shopMoney{amount currencyCode}} discountedUnitPriceAfterAllDiscountsSet{shopMoney{amount}} product{productType} variant{inventoryItem{id}}}}} customAttributes{key value} }} } }`;
     // Query 2: orders UPDATED in the last 14 days (sortKey UPDATED_AT). Using
     // updated_at (not created_at) means each sync also re-pulls older/fulfilled
     // orders that were changed recently, so their Shopify updates flow in — while
     // the merge below keeps everything else persisted.
     const since = new Date(); since.setDate(since.getDate()-14);
     const sinceISO = since.toISOString().slice(0,10);
-    const q2 = `{ orders(first:250,query:"updated_at:>=${sinceISO}",sortKey:UPDATED_AT,reverse:true){ edges{node{ id name createdAt updatedAt cancelledAt displayFulfillmentStatus displayFinancialStatus currentTotalPriceSet{shopMoney{amount currencyCode}} customer{firstName lastName} shippingAddress{formatted(withName:false) name phone address1 address2 city province zip} lineItems(first:50){edges{node{title quantity currentQuantity variantTitle sku customAttributes{key value} image{url} originalUnitPriceSet{shopMoney{amount currencyCode}} discountedUnitPriceAfterAllDiscountsSet{shopMoney{amount}} product{productType} variant{inventoryItem{id}}}}} customAttributes{key value} }} } }`;
+    const q2 = `{ orders(first:250,query:"updated_at:>=${sinceISO}",sortKey:UPDATED_AT,reverse:true){ edges{node{ id name createdAt updatedAt cancelledAt displayFulfillmentStatus tags shippingLine{title} displayFinancialStatus currentTotalPriceSet{shopMoney{amount currencyCode}} customer{firstName lastName} shippingAddress{formatted(withName:false) name phone address1 address2 city province zip} lineItems(first:50){edges{node{title quantity currentQuantity variantTitle sku customAttributes{key value} image{url} originalUnitPriceSet{shopMoney{amount currencyCode}} discountedUnitPriceAfterAllDiscountsSet{shopMoney{amount}} product{productType} variant{inventoryItem{id}}}}} customAttributes{key value} }} } }`;
     const [data1, data2] = await Promise.all([shopifyGQL(q1), shopifyGQL(q2)]);
     // Merge, deduplicate by id
     const seen = new Set();
@@ -4191,7 +4194,7 @@ function toggleFilterPanel(){
     document.addEventListener('click',h); },10);
 }
 let calFilter = null, calYear = new Date().getFullYear(), calMonth = new Date().getMonth();
-let fuFilter = 'needs';
+let fuFilter = 'todo';
 
 function priorityBadge(o) {
   const p = o.priority || 'normal';
@@ -5154,7 +5157,17 @@ function _ringSVG(value, pct, color){
 }
 // ── Courier orders (GDEX) ── no due date: the website and BloomFlow write "邮寄 Shipping" as the
 // time. Packed = ready; Shipped = fulfilled, with delivered_by "GDEX <tracking no.>".
-function _isCourier(o){ return !!o && /邮寄|shipping/i.test(String(o.dueTime||'')); }
+// Courier orders: any of these words in the fulfilment type, the shipping line or the tags. The
+// order keeps "邮寄 Shipping" in its due time, so every device (and the webhook) agrees on it.
+const COURIER_RE = /邮寄|快递|寄送|shipping|courier|postage|poslaju|gdex/i;
+function _isCourier(o){ return !!o && COURIER_RE.test(String(o.dueTime||'')); }
+function _courierDue(t, attrs, n){
+  t = t || ''; if (COURIER_RE.test(t)) return t;
+  const ft = gAttr(attrs,'Order Fulfillment Type') || gAttr(attrs,'Type Of Order') || gAttr(attrs,'Fulfillment Type') || '';
+  const sl = (n && n.shippingLine && n.shippingLine.title) || '', tg = (n && Array.isArray(n.tags)) ? n.tags : [];
+  const yes = COURIER_RE.test(ft) || COURIER_RE.test(sl) || tg.some(x => /^(shipping|courier|邮寄|快递)$/i.test(String(x).trim()));
+  return yes ? (t ? t + ', 邮寄 Shipping' : '邮寄 Shipping') : t;
+}
 function _courierFee(addr){ const m=String(addr||'').match(/\b\d{5}\b/g); if(!m) return null; const n=parseInt(m[m.length-1],10); return (n>=87000&&n<=98999)?50:25; }
 function _courierTrk(o){ const d=String((o&&o.deliveredBy)||''); return /^GDEX\s+\S+/.test(d) ? d.replace(/^GDEX\s+/,'') : ''; }
 function _courierState(o){ return o.fulfilled ? 'shipped' : o.ready ? 'packed' : 'pack'; }
@@ -5264,6 +5277,13 @@ function _renderStaffDash(el){
       return '<div onclick="goPage(\'followup\')" style="display:flex;align-items:center;gap:8px;padding:8px 0;'+(i?'border-top:1px solid var(--c-border);':'')+'cursor:pointer"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(f.name||'—')+'</div><div style="font-size:11px;color:var(--c-muted)">'+esc(reason)+(f.orderNo?' · '+esc(f.orderNo):'')+'</div></div>'+(unpaid?'<span style="font-size:10.5px;background:var(--p-peach,#fbe3d6);color:var(--p-peach-ink,#a65b2e);padding:2px 8px;border-radius:99px;font-weight:700">Unpaid</span>':'')+'</div>';
     }).join(''):'<div style="font-size:12px;color:var(--c-muted);padding:6px 0">No follow-ups pending</div>')
     +'</div>'):'';
+  // ── drafts to finish (CS / admin): sent to Shopify but not an order yet ──
+  const drafts=full?(typeof FOLLOWUPS!=='undefined'?FOLLOWUPS:[]).filter(f=>f.status==='draft'):[];
+  const draftCard=drafts.length?('<div style="'+GL('rgba(248,227,222,.75)')+';padding:13px 16px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:2px"><span style="font-weight:700;font-size:12.5px;color:#9A2E1E">Drafts to finish</span><span style="background:#9A2E1E;color:#fff;border-radius:99px;font-size:10.5px;font-weight:700;padding:1px 7px">'+drafts.length+'</span></div>'
+    +drafts.map((f,i)=>{ const a=_fuDraftAge(f);
+      return '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;'+(i?'border-top:1px solid rgba(154,46,30,.18);':'')+'"><div style="flex:1;min-width:0;cursor:pointer" onclick="goPage(\'followup\')"><div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(f.name||'Customer')+(f.items?', '+esc(String(f.items).split('\n')[0].slice(0,40)):'')+'</div><div style="font-size:11.5px;color:var(--c-muted)">Not an order yet'+(a!=null?', '+_fuAgo(a):'')+'</div></div>'
+        +(f.shopifyDraftId?'<a href="'+esc(_draftAdminUrl(f.shopifyDraftId))+'" target="_blank" rel="noopener" style="flex:none;font-size:12px;font-weight:600;color:#9A2E1E;border:1.5px solid #9A2E1E;padding:5px 10px;text-decoration:none">Open draft</a>':'')+'</div>'; }).join('')
+    +'</div>'):'';
   // ── courier card (everyone: florists pack them) — open orders, plus ones shipped in the last 3 days ──
   const cL=_courierList(), cOpen=cL.filter(o=>!o.fulfilled).length;
   const courierCard=cL.length?('<div style="'+GL('rgba(238,233,250,.6)')+';padding:13px 16px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:2px"><span style="font-weight:700;font-size:12.5px;color:#5B3FA0">Courier</span>'
@@ -5296,7 +5316,7 @@ function _renderStaffDash(el){
       return '<div class="h-cols"><div class="h-col-main">'
         +(_desk?'':todoDiv)+runBlock+'<div id="home-tmr"></div>'
       +'</div><div class="h-col-side">'
-        +(_desk?todoDiv:'')+courierCard+delCard+cakeCard+fuCard
+        +(_desk?todoDiv:'')+draftCard+courierCard+delCard+cakeCard+fuCard
       +'</div></div>';
     })();
   renderTodos();
@@ -9694,7 +9714,7 @@ async function createShopifyDraft() {
 
   const btn = document.getElementById('fu-draft-create-btn');
   if (btn) { btn.disabled = true; btn.textContent = 'Creating…'; }
-  const _win = _draftWinOpen();
+  const _win = null;
   toast('Creating Shopify draft…');
   try {
     // Build line items from ALL the follow-up's items (variant-linked where picked). Fall back
@@ -9784,12 +9804,9 @@ async function createShopifyDraft() {
     f.shopifyDraftId = draft.id;
     saveFollowups(); renderFollowup();
     closeModal('m-fu-draft');
-    toast('✓ Draft ' + (draft.name||'') + ' created in Shopify');
-    // Open the ADMIN draft editor (where staff do the final check + Create Order),
-    // falling back to the customer invoice URL if we can't build the admin link.
-    const adminUrl = _draftAdminUrl(draft.id, draft.invoiceUrl);
-    if (adminUrl) { if (_win && !_win.closed) _win.location.href = adminUrl; else window.open(adminUrl, '_blank'); }
-    else _draftWinClose(_win);
+    _fuDraftAt[f.id] = Date.now();
+    renderFollowup(); if (typeof renderHome==='function') renderHome();
+    _fuDraftReady(f, draft);
   } catch(e) {
     // Keep the tab and say why, so the reason can be read (and screenshotted).
     try {
@@ -9800,6 +9817,7 @@ async function createShopifyDraft() {
       } else _draftWinClose(_win);
     } catch(_) { _draftWinClose(_win); }
     toast('⚠ Draft failed: ' + (e.message||'error'));
+    alert('Draft failed:\n' + (e.message||'error'));
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'Create Draft →'; }
   }
@@ -9855,19 +9873,6 @@ function _fuFlags(f){
   if ((st==='ready'||st==='shopify') && f.payment!=='paid') out.push(_fuChip('Unpaid','#FAEEDA','#854F0B'));
   if (f.payment==='paid' && f.paidBy) out.push('<span style="font-size:10.5px;color:var(--c-muted)">'+esc(_payParse(f.paidBy).m==='Other'?f.paidBy:_payParse(f.paidBy).m)+'</span>');
   return out.join('');
-}
-function _fuActionBtn(f){
-  const st=_fuStage(f), stop='event.stopPropagation();';
-  const btn=(label,icon,click)=>'<button type="button" class="fu-act" onclick="'+stop+click+'">'+di(icon,15)+'<span>'+label+'</span></button>';
-  const done='<button type="button" class="fu-act2" onclick="'+stop+"openFUCompleteModal('"+f.id+"')"+'">Mark as done</button>';
-  // Its order was already made in Shopify: one tap to close it off.
-  if (st!=='shopify' && st!=='done'){ const m=_fuOrderMatch(f); if (m) return btn('Done as '+esc(m.o.name),'check',"fuLinkOrder('"+f.id+"','"+esc(m.o.name)+"')")+done; }
-  if (st==='enquiry') return btn('Copy form link','copy',"fuSendForm('"+f.id+"')")+'<button type="button" class="fu-act2" onclick="'+stop+"openFUPay('"+f.id+"')"+'">Record payment</button>';
-  if (st==='waiting') return btn('Copy form link','copy',"fuSendForm('"+f.id+"')")+'<button type="button" class="fu-act2" onclick="'+stop+"openFUPay('"+f.id+"')"+'">Record payment</button>';
-  if (st==='verify')  return btn('Record payment','wallet',"openFUPay('"+f.id+"')")+done;
-  if (st==='ready')   return btn('Send to Shopify','bag',"openFUDraftModal('"+f.id+"')")+done;
-  if (st==='shopify' && f.shopifyDraftId) return '<a class="fu-act" href="'+esc(_draftAdminUrl(f.shopifyDraftId))+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">'+di('nav',15)+'<span>Open draft</span></a>';
-  return '';
 }
 // Record payment: choose how they paid (+ approval code / cheque no.), or let it go
 // through unpaid (corporate / invoice orders that pay after delivery).
@@ -10077,20 +10082,26 @@ let _fuDraftCheckAt = 0;
 async function _fuReconcileDrafts(){
   if (typeof hasSB!=='function' || !hasSB()) return;
   const list = FOLLOWUPS.filter(f => f.status==='draft' && f.shopifyDraftId).slice(0, 100);
-  if (!list.length || Date.now() - _fuDraftCheckAt < 5*60e3) return;
+  if (!list.length || Date.now() - _fuDraftCheckAt < 60e3) return;
   _fuDraftCheckAt = Date.now();
   const gid = id => /^gid:\/\//.test(String(id)) ? String(id) : 'gid://shopify/DraftOrder/'+id;
   try {
-    const r = await shopifyGQL('query($ids:[ID!]!){ nodes(ids:$ids){ ... on DraftOrder { id order { name } } } }', { ids: list.map(f => gid(f.shopifyDraftId)) });
-    let changed = false;
+    const r = await shopifyGQL('query($ids:[ID!]!){ nodes(ids:$ids){ ... on DraftOrder { id createdAt order { name } } } }', { ids: list.map(f => gid(f.shopifyDraftId)) });
+    let changed = false, aged = false;
     ((r && r.nodes) || []).forEach(n => {
-      if (!n || !n.order) return;
+      if (!n) return;
       const f = list.find(x => gid(x.shopifyDraftId) === n.id); if (!f || f.status==='completed') return;
+      if (n.createdAt && !_fuDraftAt[f.id]) { _fuDraftAt[f.id] = Date.parse(n.createdAt) || 0; aged = true; }
+      if (!n.order) return;
       f.status = 'completed'; f.orderNo = n.order.name || f.orderNo || null; changed = true;
     });
-    if (changed) { saveFollowups(); renderFollowup(); }
+    if (changed) saveFollowups();
+    if (changed || aged) { renderFollowup(); if (typeof renderHome==='function') renderHome(); }
   } catch (e) { console.warn('draft check', e && e.message); }
 }
+// While a draft is open, look every minute, and straight away when staff come back to the app.
+setInterval(() => { if (!document.hidden && typeof FOLLOWUPS!=='undefined' && FOLLOWUPS.some(f => f.status==='draft')) _fuReconcileDrafts(); }, 61e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { _fuDraftCheckAt = 0; if (typeof FOLLOWUPS!=='undefined' && FOLLOWUPS.some(f => f.status==='draft')) _fuReconcileDrafts(); } });
 // An entry whose order was made straight in Shopify (not sent from here) has no draft link.
 // Find its order: same customer (phone, else name), same date, made after the entry, and not
 // already taken by another entry. sure = the total matches too.
@@ -10117,29 +10128,67 @@ function fuLinkOrder(id, no){
   f.status = 'completed'; f.orderNo = no;
   saveFollowups(); renderFollowup(); toast('✓ Marked done · ' + no);
 }
+// ── New Orders: To do (our turn) / Waiting (on the customer) / Done. Each entry shows one
+// line of progress (Details, Paid, Draft, Order) and one button: its next step. A draft stays
+// in To do, red after 30 minutes, until Shopify has its order.
+var _fuDraftAt = {};   // entry id → when its draft was made (Shopify's createdAt)
+function _fuTodo(f){ const s=_fuStage(f); return s==='shopify' || s==='verify' || s==='ready' || ((s==='enquiry'||s==='waiting') && !!_fuOrderMatch(f)); }
+function _fuWait(f){ const s=_fuStage(f); return (s==='enquiry'||s==='waiting') && !_fuTodo(f); }
+function _fuAgo(ms){ const m=Math.max(0,Math.round(ms/60000)); return m<60 ? m+' min' : m<2880 ? Math.round(m/60)+' h' : Math.round(m/1440)+' days'; }
+function _fuDraftAge(f){ const t=_fuDraftAt[f.id]; return t ? Date.now()-t : null; }
+function _fuDraftLate(f){ const a=_fuDraftAge(f); return a!=null && a>30*60e3; }
+function _fuProgress(f){
+  const s=_fuStage(f), paid=f.payment==='paid';
+  const st=(cls,l)=>'<span'+(cls?' class="'+cls+'"':'')+'><b></b>'+esc(l)+'</span>';
+  const ago=iso=>{ const t=Date.parse(iso||''); return t ? ' '+_fuAgo(Date.now()-t)+' ago' : ''; };
+  const pd2=st(paid?'y':'later', paid?'Paid':'Pay later');
+  let p;
+  if (s==='waiting') p=[st('now','Form sent'+ago(f.formSentAt)+', not filled'), st('','Paid'), st('','Draft'), st('','Order')];
+  else if (s==='enquiry') p=[st('y','Details'), st('now','Waiting for payment'), st('','Draft'), st('','Order')];
+  else if (s==='verify'){ const why=(f.feeAuto && f.fulfil==='delivery' && !(Number(f.deliveryFee)>0)) ? 'Set delivery fee' : f.paySlip ? 'Receipt in, check payment' : 'Form in, check payment';
+    p=[st('y','Details'), st('now',why), st('','Draft'), st('','Order')]; }
+  else if (s==='ready') p=[st('y','Details'), pd2, st('now','Send to Shopify'), st('','Order')];
+  else if (s==='shopify'){ const a=_fuDraftAge(f); p=[st('y','Details'), pd2, st('y','Draft'), st(_fuDraftLate(f)?'bad':'now','Not an order yet'+(a!=null?', '+_fuAgo(a):''))]; }
+  else p=[st('y','Details'), pd2, st('y','Draft'), st('y', f.orderNo ? 'Order '+f.orderNo : 'Order')];
+  return '<div class="fu-prog">'+p.join('')+'</div>';
+}
+function _fuActionBtn(f){
+  const st=_fuStage(f), stop='event.stopPropagation();';
+  const btn=(label,icon,click,pri)=>'<button type="button" class="fu-act'+(pri?' pri':'')+'" onclick="'+stop+click+'">'+di(icon,15)+'<span>'+label+'</span></button>';
+  // Its order was already made in Shopify: one tap to close it off.
+  if (st!=='shopify' && st!=='done'){ const m=_fuOrderMatch(f); if (m) return btn('Done as '+esc(m.o.name),'check',"fuLinkOrder('"+f.id+"','"+esc(m.o.name)+"')",true); }
+  if (st==='enquiry' || st==='waiting') return btn('Copy form link','copy',"fuSendForm('"+f.id+"')");
+  if (st==='verify')  return btn('Check payment','wallet',"openFUPay('"+f.id+"')",true);
+  if (st==='ready')   return btn('Send to Shopify','bag',"openFUDraftModal('"+f.id+"')",true);
+  if (st==='shopify' && f.shopifyDraftId) return '<a class="fu-act pri" href="'+esc(_draftAdminUrl(f.shopifyDraftId))+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">'+di('nav',15)+'<span>Open draft</span></a>';
+  return '';
+}
+// After Send to Shopify: no tab opened behind the app (staff missed it); a clear next step instead.
+function _fuDraftReady(f, draft){
+  let m=document.getElementById('m-fu-drafted');
+  if(!m){ m=document.createElement('div'); m.id='m-fu-drafted'; m.className='modal'; document.body.appendChild(m); }
+  const url=_draftAdminUrl(draft.id, draft.invoiceUrl);
+  m.innerHTML='<div class="mc" style="max-width:400px"><div class="mc-body" style="padding:26px 22px 20px">'
+    +'<div style="font-family:var(--f-display,Georgia,serif);font-size:23px;line-height:1.2">Draft '+esc(draft.name||'')+' is ready</div>'
+    +'<div style="margin:6px 0 14px;color:var(--c-muted);font-size:13px">It is not an order yet.</div>'
+    +'<ol style="margin:0 0 18px;padding-left:20px;font-size:13.5px;line-height:1.9"><li>Open the draft in Shopify</li><li>Check it, then press Create order</li></ol>'
+    +(url?'<a class="btn btn-primary" href="'+esc(url)+'" target="_blank" rel="noopener" onclick="closeModal(\'m-fu-drafted\')" style="display:flex;justify-content:center;text-decoration:none;width:100%">Open draft in Shopify</a>':'')
+    +'<button class="btn btn-ghost" type="button" style="width:100%;margin-top:8px" onclick="closeModal(\'m-fu-drafted\')">Later</button></div></div>';
+  openModal('m-fu-drafted');
+}
 function renderFollowup() {
-  const zh = LANG==='zh', tb = document.getElementById('followup-tbody'); if(!tb) return;
+  const tb = document.getElementById('followup-tbody'); if(!tb) return;
   _fuReconcileDrafts(); _fuAutoLink();
-  const _needsN=FOLLOWUPS.filter(x=>_fuNeeds(x)).length, _shopN=FOLLOWUPS.filter(x=>_fuStage(x)==='shopify').length;
-  const fuPending=_needsN;
+  const todo=FOLLOWUPS.filter(_fuTodo), wait=FOLLOWUPS.filter(_fuWait), hot=todo.some(f=>_fuStage(f)==='shopify');
   const _fs=(id,v)=>{const e=document.getElementById(id); if(e) e.textContent=v?String(v):'';};
-  _fs('fu-c-needs',_needsN); _fs('fu-c-shopify',_shopN);
-  { const n=st=>FOLLOWUPS.filter(x=>_fuStage(x)===st).length, tl=document.getElementById('fu-tally');
-    if (tl) tl.innerHTML='<div><b>'+n('ready')+'</b><span>ready to send</span></div>'+(n('verify')?'<div class="warn"><b>'+n('verify')+'</b><span>verify payment</span></div>':'')+'<div><b>'+(n('enquiry')+n('waiting'))+'</b><span>need payment</span></div><div><b>'+_shopN+'</b><span>in Shopify</span></div>'; }
-  const nb=document.getElementById('nb-followup'); if(nb){if(fuPending>0){nb.textContent=fuPending;nb.style.display='';}else nb.style.display='none';}
-  let list = FOLLOWUPS.slice().reverse();
-  // An entry is "archived" once it's marked completed OR its delivery date has
-  // passed. The default "All" view hides archived entries so it stays a short,
-  // active list; the Completed tab is where archived entries live.
-  // Only COMPLETED entries leave the All tab → they move to Completed. Overdue
-  // (past delivery date) but not-yet-completed entries STAY in All so they're not
-  // lost — they still need action.
-  if(fuFilter==='shopify')   list=list.filter(x=>_fuStage(x)==='shopify');
-  else if(fuFilter==='done') list=list.filter(x=>_fuStage(x)==='done');
-  else                       list=list.filter(x=>_fuNeeds(x));
-  if(!list.length){tb.innerHTML=`<div class="empty" style="padding:56px 20px"><div class="empty-ico">${di('phone',34)}</div><div class="empty-txt">No entries</div></div>`;return;}
+  _fs('fu-c-todo',todo.length); _fs('fu-c-wait',wait.length);
+  { const tl=document.getElementById('fu-tally'); if (tl) tl.innerHTML=''; }
+  const nb=document.getElementById('nb-followup');
+  if(nb){ if(todo.length){ nb.textContent=todo.length; nb.style.display=''; } else nb.style.display='none'; nb.style.background=hot?'var(--c-red)':''; nb.style.color=hot?'#fff':''; }
+  let list = fuFilter==='done' ? FOLLOWUPS.filter(x=>_fuStage(x)==='done') : fuFilter==='wait' ? wait.slice() : todo.slice();
+  if(!list.length){ const msg = fuFilter==='done' ? 'No entries' : fuFilter==='wait' ? 'No one to wait for' : 'Nothing to do now';
+    tb.innerHTML=`<div class="empty" style="padding:56px 20px"><div class="empty-ico">${di('phone',34)}</div><div class="empty-txt">${msg}</div></div>`; return; }
   const chLabel={whatsapp:'WhatsApp',facebook:'Facebook',instagram:'Instagram',shopify:'Shopify',walkin:'Walk-in',other:'Other'};
-  const chCls={whatsapp:'ch-wa',facebook:'ch-fb',instagram:'ch-ig',shopify:'ch-sh',walkin:'ch-wi',other:'ch-ot'};
   // Soonest delivery first (overdue on top), then by time; entries without a date last.
   const _dueMs = f => { const d = f.dueDate ? pd(f.dueDate) : null; return d ? +d : 8.64e15; };
   const _tMin = f => { const m = String(f.dueTime||'').match(/(\d{1,2}):(\d{2})/); return m ? (+m[1])*60 + (+m[2]) : 1440; };
@@ -10152,48 +10201,35 @@ function renderFollowup() {
     const st = _fuStage(f), done = st==='done';
     const d = f.dueDate ? pd(f.dueDate) : null;
     const late = d && d < t0 && !done, isTd = d && tdi(d)===todayStr && !done;
-    const when = '<span class="d">'+(d ? d.toLocaleDateString('en-MY',{weekday:'short',day:'numeric',month:'short'}) : 'No date')+'</span>'
+    const when = '<span class="d">'+(d ? d.toLocaleDateString('en-MY',{weekday:'short',day:'numeric',month:'short'}) : (f.fulfil==='shipping' ? 'Courier' : 'No date'))+'</span>'
       + (f.dueTime ? '<span class="t">'+(String(f.dueTime).length<=15 ? esc(f.dueTime).replace(/ /g,'&nbsp;') : esc(f.dueTime))+'</span>' : '')
       + (late ? '<span class="flag late">Overdue</span>' : isTd ? '<span class="flag today">Today</span>' : '');
     const dk = _normPhone(f.contact) || String(f.name||'').trim().toLowerCase(), dn = dk ? dupCounts[dk] : 0;
     const tags = [chLabel[f.channel]||f.channel||'', f.fulfil==='pickup'?'Pickup':f.fulfil==='shipping'?'Courier':'Delivery', _fuInvoiceText(f)]
         .filter(Boolean).map(t => '<span class="orw-tag">'+esc(t)+'</span>').join('')
       + (f.orderNo ? '<span class="orw-no num">'+esc(f.orderNo)+'</span>' : '')
-      + (dn > 1 ? '<span class="orw-tag warn">'+(dn===2?'On the list twice':'On the list '+dn+' times')+'</span>' : '')
-      + (f.staff ? '<span class="orw-tag">Taken by '+esc(f.staff)+'</span>' : '');
+      + (dn > 1 && !done ? '<span class="orw-tag warn">'+(dn===2?'On the list twice':'On the list '+dn+' times')+'</span>' : '');
     const imgs = Array.isArray(f.itemList) ? f.itemList.flatMap(it => Array.isArray(it.images) ? it.images : []) : [];
     const cover = imgs[0] || f.photo || null;
     const items = f.items ? f.items.slice(0,90)+(f.items.length>90?'…':'') : '';
-    const amt = parseFloat(f.amount) > 0 ? 'RM '+parseFloat(f.amount).toFixed(2) : '';
-    const fee = parseFloat(f.deliveryFee) > 0 ? '<span class="fuw-fee num">+ RM '+parseFloat(f.deliveryFee).toFixed(2)+' delivery</span>' : '';
-    const pm = _payParse(f.paidBy).m;
-    const pay = (st==='enquiry' || st==='waiting') ? '' : st==='verify'
-      ? '<span class="fuw-pay warn">'+((f.feeAuto && f.fulfil!=='pickup' && !(Number(f.deliveryFee)>0)) ? 'Set delivery fee' : (f.paySlip ? 'Receipt uploaded' : 'Form submitted'))+'</span>'
-      : f.payment==='paid'
-      ? '<span class="fuw-pay">'+esc(f.paidBy ? 'Paid by '+(pm==='Other'||!pm ? f.paidBy : pm) : 'Paid')+'</span>'
-      : '<span class="fuw-pay warn">Unpaid, pay later</span>';
-    return '<div class="orw fuw'+(done?' done':'')+'" onclick="openFUDP(\''+f.id+'\')">'
+    const tot = (parseFloat(f.amount)||0) + (f.fulfil==='pickup' ? 0 : (parseFloat(f.deliveryFee)||0));
+    const hotRow = st==='shopify' && _fuDraftLate(f);
+    return '<div class="orw fuw'+(done?' done':'')+(hotRow?' hot':'')+'" onclick="openFUDP(\''+f.id+'\')">'
       + '<div class="orw-time num">'+when+'</div>'
       + '<div class="orw-body"><div class="orw-who"><span class="orw-cust">'+esc(f.name||'Customer')+'</span>'+tags+'</div>'
-      +   (f.recipName ? '<div class="fuw-sub">To '+esc(f.recipName)+'</div>' : '')
       +   (items||cover ? '<div class="fuw-items">'+(cover?'<span class="orw-th"><img src="'+esc(cover)+'" alt="" loading="lazy" onerror="this.parentNode.remove()"></span>':'')+'<span>'+esc(items)+'</span></div>' : '')
+      +   _fuProgress(f)
       + '</div>'
-      + '<div class="fuw-amt"><span class="orw-amt num">'+amt+'</span>'+fee+pay+'</div>'
+      + '<div class="fuw-amt"><span class="orw-amt num">'+(tot>0 ? 'RM '+tot.toFixed(2) : '')+'</span></div>'
       + '<div class="fuw-act">'+_fuActionBtn(f)+'</div>'
       + '</div>';
   };
-  let html = '';
-  const grp = (lbl, arr) => { if (!arr.length) return; html += '<div class="ord-grp"><div class="ord-grp-lbl">'+lbl+'</div><span class="ord-grp-n">'+arr.length+'</span></div>' + arr.map(row).join(''); };
-  if (fuFilter==='done') { list.sort((a,b) => _bySoon(b,a)); grp('Done', list); }
-  else if (fuFilter==='shopify') { list.sort(_bySoon); grp('In Shopify', list); }
-  else {
-    list.sort(_bySoon);
-    grp('Ready for Shopify',   list.filter(f => _fuStage(f)==='ready'));
-    grp('Verify payment',      list.filter(f => _fuStage(f)==='verify'));
-    grp('Waiting for payment', list.filter(f => _fuStage(f)==='enquiry'));
-    grp('Waiting for customer',list.filter(f => _fuStage(f)==='waiting'));
-  }
-  tb.innerHTML = html;
+  // To do: unfinished drafts first, then payments to check, then ready to send; soonest first within each.
+  const rank = f => { const s=_fuStage(f); return s==='shopify' ? 0 : s==='verify' ? 1 : s==='ready' ? 2 : 3; };
+  if (fuFilter==='done') list.sort((a,b) => _bySoon(b,a));
+  else if (fuFilter==='wait') list.sort(_bySoon);
+  else list.sort((a,b) => rank(a)-rank(b) || _bySoon(a,b));
+  tb.innerHTML = list.map(row).join('');
 }
 
 /* ─── Follow-up Detail Panel ─────────────────────────────────── */
@@ -10289,7 +10325,8 @@ function openFUDP(id) {
   html += `<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;padding-top:16px;border-top:1.5px solid var(--c-border)">
     ${(()=>{ const st=_fuStage(f); const big='display:flex;align-items:center;justify-content:center;gap:8px;padding:11px;background:var(--c-burg);color:var(--c-bg);border:none;border-radius:var(--r);font-size:12px;font-weight:600;cursor:pointer;text-decoration:none';
       const _md = '<button onclick="openFUCompleteModal(\''+f.id+'\')" style="background:none;border:none;color:var(--c-muted);font-size:11.5px;cursor:pointer;text-decoration:underline;padding:2px">Mark as done</button>';
-      if(st==='enquiry' || st==='waiting' || st==='verify') return '<button onclick="closeFUDP();openFUPay(\''+f.id+'\')" style="'+big+'">'+di('wallet',15)+' Record payment</button>' + _md;
+      const _fl = '<button onclick="fuSendForm(\''+f.id+'\')" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:9px;background:var(--c-surface);color:var(--c-ink);border:1.5px solid var(--c-border);border-radius:var(--r);font-size:12px;cursor:pointer">'+di('copy',14)+' Copy form link</button>';
+      if(st==='enquiry' || st==='waiting' || st==='verify') return '<button onclick="closeFUDP();openFUPay(\''+f.id+'\')" style="'+big+'">'+di('wallet',15)+' Record payment</button>' + _fl + _md;
       if(st==='ready') return '<button onclick="openFUDraftModal(\''+f.id+'\')" style="'+big+'">'+di('bag',15)+' Send to Shopify</button>'
         + '<button onclick="fuBackToEnquiry(\''+f.id+'\')" style="background:none;border:none;color:var(--c-muted);font-size:11.5px;cursor:pointer;text-decoration:underline;padding:2px">Move back to Enquiry</button>' + _md;
       if(st==='shopify') return (f.shopifyDraftId?'<a href="'+esc(_draftAdminUrl(f.shopifyDraftId))+'" target="_blank" rel="noopener" style="'+big+'">'+di('nav',15)+' Open draft in Shopify</a>':'')
