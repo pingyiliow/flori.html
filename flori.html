@@ -10098,7 +10098,7 @@ async function _fuReconcileDrafts(){
     });
     if (changed) saveFollowups();
     if (changed || aged) { renderFollowup(); if (typeof renderHome==='function') renderHome(); }
-  } catch (e) { console.warn('draft check', e && e.message); }
+  } catch (e) { console.warn('draft check', e && e.message); _fuDraftCheckAt = Date.now() - 45e3; }   // e.g. Shopify not ready yet at start: try again in 15 s
 }
 // While a draft is open, look every minute, and straight away when staff come back to the app.
 setInterval(() => { if (!document.hidden && typeof FOLLOWUPS!=='undefined' && FOLLOWUPS.some(f => f.status==='draft')) _fuReconcileDrafts(); }, 61e3);
