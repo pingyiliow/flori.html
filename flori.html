@@ -4366,7 +4366,7 @@ function tagRow(o) {
   const zh = LANG==='zh';
   const typeTag = o.type==='pickup'
     ? `<span class="tag tag-pu">${zh?'自取':'Pickup'}</span>`
-    : `<span class="tag tag-de">${zh?'送货':'Delivery'}</span>`;
+    : `<span class="tag tag-de">${_isCourier(o)?(zh?'快递':'Courier'):(zh?'送货':'Delivery')}</span>`;
   let stateTag = '';
   if (o.fulfilled)      stateTag = `<span class="state-badge state-fulfilled">${di('check',11)} ${zh?'已完成':'Fulfilled'}</span>`;
   else if (o.ready)     stateTag = `<span class="state-badge state-ready">● ${zh?'已准备':'Ready'}</span>`;
@@ -4501,7 +4501,7 @@ function orderCard(o, item, idx) {
     : '';
   const typeTag = o.type === 'pickup'
     ? `<span class="tb pu">${zh ? '自取' : 'Pickup'}</span>`
-    : `<span class="tb del">${zh ? '送货' : 'Delivery'}</span>`;
+    : `<span class="tb del">${_isCourier(o) ? (zh ? '快递' : 'Courier') : (zh ? '送货' : 'Delivery')}</span>`;
 
   let priBadge = '';
   if (!o.fulfilled && o.priority === 'urgent')    priBadge = `<span class="sb urg">${dot('#D84343',9)} ${zh ? '紧急' : 'Urgent'}</span>`;
@@ -4585,7 +4585,7 @@ function orderCardConsolidated(o, opts){
   if (cn.flower && !_anyItemNote && !_itemNoted) notes += `<div class="ocx-note">${di('flower',12)}<span>${esc(_tr(cn.flower,90))}</span></div>`;
   if (cn.remark) notes += `<div class="ocx-remark">${di('note',12)} ${esc(_tr(cn.remark,90))}</div>`;
   const cls = ['orw']; if (o.fulfilled) cls.push('done'); else if (urgent) cls.push('urg');
-  const typeTxt = o.type === 'pickup' ? (zh?'自取':'Pickup') : (zh?'送货':'Delivery');
+  const typeTxt = o.type === 'pickup' ? (zh?'自取':'Pickup') : _isCourier(o) ? (zh?'快递':'Courier') : (zh?'送货':'Delivery');
   const stateTxt = opts.byState ? '' : (state === 'fulfilled' ? (o.type==='pickup'?(zh?'已取':'Picked up'):(zh?'已送达':'Delivered')) : state === 'ready' ? (zh?'已准备':'Ready') : '');
   const desTxt = o.designer ? `<span class="orw-tag">${esc(o.designer)}</span>` : '';
   return `<div class="${cls.join(' ')}" onclick="openDP('${o.id}')">
@@ -16786,7 +16786,7 @@ function openDP(id) {
   if(_migrateCoverToProduct(o)) saveOrderPatch(o,{ line_items:o.lineItems, image:o.image });   // attach legacy cover to its product, persist once
   _dpId = id;
   document.getElementById('dp-ttl').textContent = o.name;
-  document.getElementById('dp-sub').textContent = (o.type==='pickup'?'Pickup':'Delivery') + (o.dueDate ? ' · ' + fd(o.dateObj||pd(o.dueDate)) : '') + (o.dueTime ? ' · ' + o.dueTime : '');
+  document.getElementById('dp-sub').textContent = (o.type==='pickup'?'Pickup':_isCourier(o)?'Courier':'Delivery') + (o.dueDate ? ' · ' + fd(o.dateObj||pd(o.dueDate)) : '') + (o.dueTime ? ' · ' + o.dueTime : '');
   { const _w=document.getElementById('dp-who'); if(_w) _w.textContent=_whoLine(o); }
   const _st = document.getElementById('dp-status');
   if (_st){
@@ -16953,7 +16953,7 @@ function _renderDPInner(order, localOrder) {
   // Delivery info from attrs
   const dueDate  = getDueDate(attrs) || localOrder.dueDate || '';
   const dueTime  = getDueTime(attrs) || localOrder.dueTime || '';
-  const fulfType = localOrder.type === 'pickup' ? 'Self Collect / Pickup' : 'Local Delivery';
+  const fulfType = localOrder.type === 'pickup' ? 'Self Collect / Pickup' : _isCourier(localOrder) ? 'Standard Courier' : 'Local Delivery';
 
   let html = '';
 
@@ -17039,7 +17039,7 @@ function _renderDPInner(order, localOrder) {
 
   // ── Total price in header (set, not append, so re-render doesn't duplicate) ──
   const totalAmt = order.currentTotalPriceSet?.shopMoney?.amount || localOrder.total || localOrder.manualPrice;
-  let subHtml = (localOrder.type==='pickup'?'Pickup':'Delivery') + (localOrder.dueDate ? ' · ' + fd(localOrder.dateObj||pd(localOrder.dueDate)) : '');
+  let subHtml = (localOrder.type==='pickup'?'Pickup':_isCourier(localOrder)?'Courier':'Delivery') + (localOrder.dueDate ? ' · ' + fd(localOrder.dateObj||pd(localOrder.dueDate)) : '');
   if (totalAmt && parseFloat(totalAmt) > 0) {
     subHtml += ` · <span class="dp-sub-amt">RM ${parseFloat(totalAmt).toFixed(2)}</span>`;
   }
@@ -17091,7 +17091,7 @@ function _renderDPInner(order, localOrder) {
     }
   }
   const _dcAt = html.length;
-  let _deliv = `<div class="dp-card"><div class="dp-section-ttl dp-ttl-row"><span>${localOrder.type==='pickup'?'Pickup':'Delivery'}</span><small>${fulfType}</small></div>
+  let _deliv = `<div class="dp-card"><div class="dp-section-ttl dp-ttl-row"><span>${localOrder.type==='pickup'?'Pickup':_isCourier(localOrder)?'Courier':'Delivery'}</span><small>${fulfType}</small></div>
     ${(dueDate||localOrder.dateObj) ? `<div class="dp-when">${esc(localOrder.dateObj?fd(localOrder.dateObj):dueDate)}</div>` : ''}
     ${dueTime ? `<div class="dp-when-t">${esc(dueTime)}</div>` : ''}`;
 
@@ -17259,11 +17259,11 @@ function _renderDPInner(order, localOrder) {
   // Rendered into the pinned footer (not the scrolling body) so it's always visible.
   // Not fulfilled → Mark delivered/picked up (dark) + On the way (lavender, delivery
   // only) + ⋯. Fulfilled → Edit + ⋯.
-  const isPickup = localOrder.type === 'pickup';
+  const isPickup = localOrder.type === 'pickup', isShip = !isPickup && _isCourier(localOrder);
   let foot = '<div class="dp-act" style="position:relative">';
   if (!localOrder.fulfilled) {
-    foot += `<button onclick="markDelivered('${localOrder.id}')" class="dp-actbtn dp-actbtn-dark">${isPickup ? di('bag',16)+' Mark picked up' : di('check',16)+' Mark delivered'}</button>`;
-    if (!isPickup) foot += `<button onclick="openOTWModal('${localOrder.id}')" class="dp-actbtn dp-actbtn-lav" title="On the way${localOrder.otwAt?' · sent':''}" aria-label="On the way">${di('truck',16)}</button>`;
+    foot += `<button onclick="markDelivered('${localOrder.id}')" class="dp-actbtn dp-actbtn-dark">${isPickup ? di('bag',16)+' Mark picked up' : isShip ? di('check',16)+' Mark shipped' : di('check',16)+' Mark delivered'}</button>`;
+    if (!isPickup && !isShip) foot += `<button onclick="openOTWModal('${localOrder.id}')" class="dp-actbtn dp-actbtn-lav" title="On the way${localOrder.otwAt?' · sent':''}" aria-label="On the way">${di('truck',16)}</button>`;
   } else {
     foot += `<button onclick="closeDP();editOrder('${localOrder.id}')" class="dp-actbtn" style="background:var(--c-surface);border:1.5px solid var(--c-border);color:var(--c-ink)">${di('edit',15)} Edit order</button>`;
   }
