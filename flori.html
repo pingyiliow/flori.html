@@ -4555,6 +4555,7 @@ function orderCardConsolidated(o, opts){
   const urgentBadge = urgent ? `<span class="ocx-tag urg">${dif('bolt',10)} ${zh?'紧急':'URGENT'}</span>` : '';
   const des = o.designer ? `<span class="ocx-des">${di('user',11)}${esc(o.designer)}</span>` : '';
   const timeTxt = o.dueTime ? `<span class="ocx-time">${esc(o.dueTime)}</span>` : '';
+  let _itemNoted = false;
   const rows = items.map((it, idx) => {
     const ready = o.fulfilled ? true : (multi ? !!it.ready : !!o.ready);
     const img = itemPhotos(it)[0] || (idx === 0 ? o.image : null) || null;
@@ -4569,7 +4570,9 @@ function orderCardConsolidated(o, opts){
     const vLine = (_vt && !/^default title$/i.test(_vt)) ? `<span class="v">${esc(_vt)}</span>` : '';
     const nameCell = `<div class="orw-pname">${esc(it.title||'–')}${qty}${vLine}</div>`;
     // Per-product instruction shown under its OWN product (not merged into one card line).
-    const _nt = String(it.note||'').trim();
+    // Its own note, else the New Orders entry's instruction for this same product.
+    const _nt = String(it.note||'').trim() || String(_fuNoteFor(o, idx)||'').trim();
+    if (_nt) _itemNoted = true;
     const noteHtml = _nt ? `<div class="ocx-inote">${di('warn',11)}<span>${esc(_nt.length>120?_nt.slice(0,120)+'…':_nt)}</span></div>` : '';
     return `<div class="orw-item">${thumb}${nameCell}${priceTxt}<button type="button" class="orw-tick${(o.fulfilled||ready)?' r':(half?' h':'')}" role="checkbox" aria-checked="${(o.fulfilled||ready)?'true':(half?'mixed':'false')}" onclick="${on}" aria-label="${(o.fulfilled||ready)?'Ready':(half?'Partly done':'Not started')}">${di('check',14)}</button></div>${noteHtml}`;
   }).join('');
@@ -4579,7 +4582,7 @@ function orderCardConsolidated(o, opts){
   // Per-item instructions now render under each product (ocx-inote). Only fall back to the
   // combined flower line when NO line item carries its own note (e.g. followup-sourced).
   const _anyItemNote = Array.isArray(o.lineItems) && o.lineItems.some(li=>li && String(li.note||'').trim());
-  if (cn.flower && !_anyItemNote) notes += `<div class="ocx-note">${di('flower',12)}<span>${esc(_tr(cn.flower,90))}</span></div>`;
+  if (cn.flower && !_anyItemNote && !_itemNoted) notes += `<div class="ocx-note">${di('flower',12)}<span>${esc(_tr(cn.flower,90))}</span></div>`;
   if (cn.remark) notes += `<div class="ocx-remark">${di('note',12)} ${esc(_tr(cn.remark,90))}</div>`;
   const cls = ['orw']; if (o.fulfilled) cls.push('done'); else if (urgent) cls.push('urg');
   const typeTxt = o.type === 'pickup' ? (zh?'自取':'Pickup') : (zh?'送货':'Delivery');
