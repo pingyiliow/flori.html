@@ -16292,7 +16292,11 @@ async function _naPoll(){
       const slips = String(f.pay_slip||'').split(/\s+/).filter(Boolean);
       const kf = f.form_status==='submitted' && f.form_submitted_at ? 'f:'+f.id+':'+f.form_submitted_at : null;
       const ks = slips.length && f.payment!=='paid' ? 's:'+f.id+':'+slips.length+':'+slips[slips.length-1].slice(-24) : null;
-      const newF = kf && !_naSeen.has(kf), newS = ks && !_naSeen.has(ks);
+      // A form counts only if it was sent in since the last look (an old entry edited by staff
+      // also changes updated_at); a receipt only on an entry this device already knew, or with the form.
+      const knew = [..._naSeen].some(k => k.startsWith('f:'+f.id+':') || k.startsWith('s:'+f.id+':'));
+      const newF = kf && !_naSeen.has(kf) && Date.parse(f.form_submitted_at) > Date.parse(since);
+      const newS = ks && !_naSeen.has(ks) && (newF || knew);
       if (kf) _naRemember(kf); if (ks) _naRemember(ks);
       if (quiet || !(newF || newS)) return;
       const who = [f.name, String(f.items||'').split('\n')[0].slice(0,60)].filter(Boolean).join(', ');
