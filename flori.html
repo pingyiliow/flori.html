@@ -5258,7 +5258,7 @@ function _renderStaffDash(el){
   // ── cakes to collect (CS/admin only) — click a row to open the order; flags a missing pickup place ──
   const cakes=todayO.filter(o=>typeof _effCake==='function'&&_effCake(o)&&!o.fulfilled&&(typeof _cakeCollected!=='function'||!_cakeCollected(o)));
   const cakeCard=(full&&cakes.length)?('<div style="'+GL('rgba(251,234,240,.55)')+';padding:13px 16px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font-weight:700;font-size:12.5px;color:#993556">Cakes to collect</span><span style="margin-left:auto;font-weight:700;font-size:13px;color:#993556">'+cakes.length+'</span></div>'
-    +cakes.map((o,i)=>{ const c=_effCake(o)||{}, tm=o.dueTime||'', set=!!(c.supplier&&!c.auto);
+    +cakes.map((o,i)=>{ const c=_effCake(o)||{}, tm=o.dueTime||'', set=!!c.supplier;
       return '<div onclick="openDP(\''+o.id+'\')" style="display:flex;align-items:center;gap:8px;padding:8px 0;'+(i?'border-top:1px solid var(--c-border);':'')+'cursor:pointer"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(tm?esc(tm)+' · ':'')+esc(o.customer||o.name||'Order')+'</div><div style="font-size:11px;'+(set?'color:var(--c-muted)':'color:var(--c-red)')+'">'+(set?esc(c.supplier):'No pickup location set')+'</div></div><span style="color:var(--c-border2);font-size:15px">›</span></div>';
     }).join('')
     +'</div>'):'';
@@ -13262,13 +13262,13 @@ function _cakeSupplierChange(){
 function openCakeModal(id){
   const o=ORDERS.find(x=>String(x.id)===String(id)); if(!o) return;
   document.getElementById('cake-order-id').value=id;
-  const ck=(o.cake&&!o.cake.none)?o.cake:null, on=o.cake?!o.cake.none:_orderHasCake(o), supplier=ck?(ck.supplier||''):'', known=CAKE_SUPPLIERS.some(s=>s.name===supplier);
+  const ck=(o.cake&&!o.cake.none)?o.cake:null, on=o.cake?!o.cake.none:_orderHasCake(o), supplier=ck?(ck.supplier||''):(o.cake?'':_cakeAutoSup(o)), known=CAKE_SUPPLIERS.some(s=>s.name===supplier);
   document.getElementById('cake-on').checked=on;
   document.getElementById('cake-fields').style.display=on?'':'none';
   _fillCakeSupplier(known?supplier:(supplier?'__other__':''));
   const nameBox=document.getElementById('cake-supplier-name');
   if(!known && supplier){ nameBox.style.display=''; nameBox.value=supplier; } else nameBox.style.display='none';
-  document.getElementById('cake-address').value=ck?(ck.address||''):'';
+  document.getElementById('cake-address').value=ck?(ck.address||''):(supplier?_cakeSupAddr(supplier):'');
   document.getElementById('cake-remark').value=ck?(ck.remark||''):'';
   openModal('m-cake');
 }
@@ -13296,10 +13296,13 @@ function saveCake(){
 function _cakeNav(addr){ const q=encodeURIComponent(addr); return /Android/i.test(navigator.userAgent||'') ? ('google.navigation:q='+q) : ('https://www.google.com/maps/dir/?api=1&destination='+q); }
 // Auto-detect: an order needs cake collection if any Shopify line item's product type
 // is "Cake" (every cake product in the catalog carries productType "Cake").
-function _orderHasCake(o){ return !!(o && o.lineItems && o.lineItems.some(li => /^cake$/i.test(String((li&&li.productType)||'').trim()))); }
+function _orderHasCake(o){ return !!(o && o.lineItems && o.lineItems.some(li => /^cake$/i.test(String((li&&li.productType)||'').trim()) || /crepe\s*cake|千层/i.test(String((li&&li.title)||'')))); }
+// Crepe cakes all come ready-made from Bite Sensation: their supplier is filled in by itself.
+function _cakeAutoSup(o){ return (o && o.lineItems && o.lineItems.some(li => /crepe\s*cake|千层/i.test(String((li&&li.title)||'')))) ? 'Bite Sensation' : ''; }
+function _cakeSupAddr(name){ const s=CAKE_SUPPLIERS.find(x=>x.name===name); return (s&&s.address)||''; }
 // Effective cake record: the manually-set one, or an auto stub for a detected-but-unassigned
 // cake so it flows through the collection lists as 待定供应商.
-function _effCake(o){ if(o && o.cake) return o.cake.none ? null : o.cake; if(_orderHasCake(o)) return { supplier:'', address:'', remark:'', auto:true }; return null; }
+function _effCake(o){ if(o && o.cake) return o.cake.none ? null : o.cake; if(_orderHasCake(o)){ const sup=_cakeAutoSup(o); return { supplier:sup, address:sup?_cakeSupAddr(sup):'', remark:'', auto:true }; } return null; }
 function _cakeOrdersFor(iso){ return ORDERS.filter(o => _effCake(o) && _drvIsOnDate(o, iso)); }
 function _cakeCollected(o){ return !!(o && o.cake && o.cake.collected); }
 let _cakeCollapse = {};   // iso -> explicit user open/close override; default: collapsed once all collected
@@ -13324,7 +13327,7 @@ function _drvCakeList(iso){
     const nav = g.addr ? '<a class="dwell-nav" href="'+_cakeNav(g.addr)+'"'+((/^https?:/i.test(_cakeNav(g.addr)))?' target="_blank" rel="noopener"':'')+'>'+di('nav',13)+(zh?' 导航':' Navigate')+'</a>' : '';
     h+='<div class="dwell-sup">'
       +'<div class="t"><b>'+esc2(sup)+'</b><small>'+g.orders.length+(zh?' 个':(g.orders.length===1?' order':' orders'))+(g.addr?', '+esc2(g.addr):'')+'</small>'
-      +g.orders.map(o=>{ const ec=_effCake(o)||{}; const done=!!ec.collected; const rk=ec.remark?' <span class="drvd-warn">'+esc2(ec.remark)+'</span>':(ec.auto&&!done?' <span class="drvd-warn">'+(zh?'选择供应商':'Pick supplier')+'</span>':'');
+      +g.orders.map(o=>{ const ec=_effCake(o)||{}; const done=!!ec.collected; const rk=ec.remark?' <span class="drvd-warn">'+esc2(ec.remark)+'</span>':(ec.auto&&!ec.supplier&&!done?' <span class="drvd-warn">'+(zh?'选择供应商':'Pick supplier')+'</span>':'');
           return '<div class="dwell-ck'+(done?' done':'')+'">'
             +'<button type="button" class="orw-tick'+(done?' r':'')+'" onclick="event.stopPropagation();toggleCakeCollected(\''+o.id+'\')" aria-label="'+(done?(zh?'取消':'Undo'):(zh?'标记已取':'Mark collected'))+'">'+di('check',14)+'</button>'
             +'<span><span class="num">'+esc2(o.name||'')+'</span>'+(o.customer?' '+esc2(o.customer):'')+rk+'</span>'
@@ -13336,7 +13339,7 @@ function _drvCakeList(iso){
 // the collected flag persists; stored on order.cake (jsonb, no new column).
 function toggleCakeCollected(id){
   const o=ORDERS.find(x=>x.id===id); if(!o) return;
-  if(!o.cake || o.cake.none) o.cake={ supplier:'', address:'', remark:'', auto:true };
+  if(!o.cake || o.cake.none){ const sup=_cakeAutoSup(o); o.cake={ supplier:sup, address:sup?_cakeSupAddr(sup):'', remark:'', auto:true }; }
   o.cake.collected = !o.cake.collected;
   saveOrderPatch(o,{ cake:o.cake });
   if(typeof renderHome==='function') renderHome();
