@@ -212,6 +212,7 @@
       <div class="filters stk-tabs">
         <button class="f-btn on" type="button" id="stock-tab-inv" onclick="switchStockTab('inv')">Materials<span class="f-n warn num" id="stk-n-inv"></span></button>
         <button class="f-btn" type="button" id="stock-tab-rec" onclick="switchStockTab('rec')">Recipes</button>
+        <button class="f-btn" type="button" id="stock-tab-fp" onclick="switchStockTab('fp')">Fresh flowers</button>
         <button class="f-btn" type="button" id="stock-tab-pur" onclick="switchStockTab('pur')">Purchase<span class="f-n num" id="stk-n-pur"></span></button>
         <button class="f-btn" type="button" id="stock-tab-po" onclick="switchStockTab('po')">Receiving<span class="f-n num" id="stk-n-po"></span></button>
       </div>
@@ -224,6 +225,9 @@
         <div class="stk-tools" style="position:relative"><input id="rec-search" class="stk-search" type="search" placeholder="Search designs or materials" aria-label="Search designs or materials" oninput="renderRecipes()"><div id="rec-prod-results" class="rcp-sug" style="display:none"></div></div>
         <div id="rec-body"></div>
       </div>
+
+      <!-- Fresh flower prices: not-tracked materials with a selling price per unit -->
+      <div id="stock-pane-fp" style="display:none"><div id="fp-body"></div></div>
 
       <!-- Receiving pane: imported supplier orders being counted -->
       <div id="stock-pane-po" style="display:none"><div id="po-body"></div></div>
@@ -1702,7 +1706,7 @@ const I18N_ZH = {
   'Quick Actions':'快捷操作',"Today's Schedule":'今日安排','View all →':'查看全部 →',
   'Add Order':'新增订单','Walk-in / WA':'到店 / WhatsApp','Follow-up':'跟进','Stock':'库存','In stock':'库存',
   // Daily Orders
-  'By Product':'按产品','By Date':'按日期','+ Add Order':'+ 新增订单','Select date':'选择日期','Pick a date':'选择日期','Update Shopify':'更新 Shopify','Invoice number':'发票号码','Invoice requested':'需要发票','Record invoice no.':'记录发票号码','Receipt uploaded':'已上传收据','Form submitted':'已提交表格','Copy form link':'复制表格链接','Public holidays':'公共假期','No upcoming holidays':'没有即将到来的假期','Holiday added':'已加假期','Pick a date':'请选日期','Add another slip':'再加一张收据','Add slip':'加收据','Send invoice':'发送发票','Invoice sent':'发票已发送','To make':'制作','Not sent':'未发送','Open invoice':'打开发票','Send on WhatsApp':'用 WhatsApp 发送','Copy link':'复制链接','Slip':'收据','Paid':'已付款','Unpaid':'未付款','Designer':'花艺师','Priority':'优先','Items & price':'商品与价格','What to make':'要做的','Whole order':'整单','Slips & invoice':'收据与发票','Flower recipe':'花材配方','Order note':'订单备注','Photos':'照片','Timeline':'时间线','Card message':'卡片内容','Flower instructions':'花艺要求','Delivery instructions':'送货说明','Remark (whole order)':'备注（整单）','Import order':'导入订单','Uses per order':'每单用量','per order':'每单','To buy':'要买','Ordered':'已下单','Arrived':'已到货','Arrived this week':'本周已到','Mark ordered':'标记已下单','Purchase date':'购买日期','Quantity bought':'购买数量','Not ordered yet':'还没下单','No ETA':'没有到货日期','running low':'库存不足','Add to list':'加入清单','Purchase list':'采购清单','Running low':'库存不足','Save and close':'保存并关闭','Receiving':'收货','Counting':'点货中','Added to stock':'已入库','No orders imported yet':'还没有导入的订单','checked':'已点','Add to stock':'加入库存','Not checked':'未点','Short':'短缺','Received so far':'已收','Search name or colour':'搜索名字或颜色','Send short list to supplier':'把短缺发给供应商','Open in Stock':'打开库存','All saved':'已保存','Checking':'点货中','lines short':'行短缺','stock items':'库存项目','stock value added':'新增库存价值','+ Add flower instructions':'+ 添加花艺要求','Draft':'草稿','Archived':'已归档','Invoice':'发票','Copy invoice link':'复制发票链接','Invoice link unavailable, try again':'无法取得发票链接，请再试','No customer phone · link copied':'没有顾客电话 · 已复制链接','Invoice link copied':'已复制发票链接','Payment slips':'付款收据','Upload slip':'上传收据','New password':'新密码','Set password':'设定密码','At least 6 characters':'至少 6 个字符','PDF slip':'PDF 收据','Use a photo or a PDF':'请用照片或 PDF','PDF is too large (max 3 MB)':'PDF 太大（最多 3 MB）','flowers to buy':'要买的花','orders counted':'计入订单','In stock':'有库存','Enough':'够用','See them':'查看','No orders with a flower recipe on these dates.':'这段日期没有带花材配方的订单。','Every order on these dates has a flower recipe.':'这段日期的订单都有花材配方。','All sizes':'所有尺寸','Flower prep':'花材准备','Flower list':'花材清单','By day':'按日期','Needs recipe':'需要配方','Tomorrow':'明天','Next 3 days':'未来 3 天','Next 7 days':'未来 7 天','Pick dates':'选日期','From':'从','To':'到','Flower':'花材','Need':'需要','To buy':'要买','Copy to-buy list':'复制要买清单','Add recipe':'添加配方','View all':'查看全部','orders tomorrow':'明天订单','next 7 days':'未来 7 天','need a recipe':'需要配方','No orders with a flower recipe this day.':'这天没有带花材配方的订单。','Every order in the next 7 days has a flower recipe.':'未来 7 天的订单都有花材配方。','No flowers needed for these dates.':'这段日期不需要花。','No orders to prep this day.':'这天没有要准备的订单。','Flowers to prep':'待准备花材','No flower recipe yet':'还没有花材配方','No orders in the next 7 days.':'未来 7 天没有订单。','Timeline':'时间线','Route started':'路线已出发','On the way message sent':'已发送在路上通知','No card':'不需要卡片','Mark as done':'标记完成','Manage Lalamove':'管理 Lalamove','Track':'追踪','Edit route':'编辑路线','Change start point':'更改出发点','Company / Building':'公司 / 大楼','Company, restaurant, hotel, hospital (optional)':'公司、餐厅、酒店、医院（选填）','Set delivery fee':'设定运费','Payment slip':'付款收据','Upload slip':'上传收据','Send form':'发送表格','Resend form':'重发表格','Copy link':'复制链接','Customer form':'顾客表格','Waiting for customer':'等待顾客','Verify payment':'确认付款','verify payment':'确认付款','Customer remark':'顾客备注','Not sent':'未发送','Customer needs an invoice':'顾客需要发票','Remove the invoice request?':'取消发票要求？','Running low':'库存不足','Nothing is running low':'没有库存不足的','Purchase list':'采购清单','Add all':'全部加入','Received':'已收货','How many arrived':'到货数量','Just tick':'只打勾','Purchase':'采购','Materials':'材料','Recipes':'配方','Stock':'库存','Manage categories':'管理分类','Add material':'添加材料','New design':'新设计','Clear done':'清除已完成','Add item':'添加','Supplier notes':'供应商备注','Not linked':'不连接','Adds to stock':'加入库存','Nothing to buy':'没有要买的','Website':'网站','Omakase':'Omakase','Payment note':'付款备注','Note':'备注','to deliver':'待送','on the way':'在路上','delivered':'已送达','unassigned':'未分配','Unassigned':'未分配','Pending deliveries':'待送订单','Next':'下一站','On the way':'在路上','Delivered':'已送达','by':'由','Show map':'显示地图','Hide map':'隐藏地图','Add to route':'加入路线','New route':'新路线','Book with Lalamove':'用 Lalamove 下单','Manage':'管理','Deliver to':'送货地址','Recipient':'收花人','Items':'商品','Stops':'站点','Delivery instructions':'送货说明','Replace photo':'更换照片','Start route':'开始路线','All delivered':'全部已送达','Any driver':'任意司机','Add orders to this route':'把订单加入这条路线','Total items to load':'需装货总数','Delivery':'配送','Waiting for payment':'待付款','Ready for Shopify':'待送 Shopify','need payment':'待付款','ready to send':'待送出','in Shopify':'在 Shopify','Unpaid, pay later':'未付款，稍后付','Upload slip':'上传付款单','Payment slip':'付款单','Uploading':'上传中','Payment':'付款','Undo':'撤销','Overdue':'已过期','Needs action':'待处理','In Shopify':'在 Shopify','To make':'待制作','All upcoming':'所有待办','This week':'本周','New order':'新订单',
+  'By Product':'按产品','By Date':'按日期','+ Add Order':'+ 新增订单','Select date':'选择日期','Pick a date':'选择日期','Update Shopify':'更新 Shopify','Invoice number':'发票号码','Invoice requested':'需要发票','Record invoice no.':'记录发票号码','Receipt uploaded':'已上传收据','Form submitted':'已提交表格','Copy form link':'复制表格链接','Public holidays':'公共假期','No upcoming holidays':'没有即将到来的假期','Holiday added':'已加假期','Pick a date':'请选日期','Add another slip':'再加一张收据','Add slip':'加收据','Send invoice':'发送发票','Invoice sent':'发票已发送','To make':'制作','Not sent':'未发送','Open invoice':'打开发票','Send on WhatsApp':'用 WhatsApp 发送','Copy link':'复制链接','Slip':'收据','Paid':'已付款','Unpaid':'未付款','Designer':'花艺师','Priority':'优先','Items & price':'商品与价格','What to make':'要做的','Fresh flowers':'鲜花','Fresh Flowers':'鲜花','Flowers total':'花材总价','Flower name':'花名','Search flowers':'搜索鲜花','No fresh flowers yet':'还没有鲜花','No flowers match':'没有符合的鲜花','Already in the list':'已在清单里','Price (RM)':'价钱 (RM)','Unit':'单位','Whole order':'整单','Slips & invoice':'收据与发票','Flower recipe':'花材配方','Order note':'订单备注','Photos':'照片','Timeline':'时间线','Card message':'卡片内容','Flower instructions':'花艺要求','Delivery instructions':'送货说明','Remark (whole order)':'备注（整单）','Import order':'导入订单','Uses per order':'每单用量','per order':'每单','To buy':'要买','Ordered':'已下单','Arrived':'已到货','Arrived this week':'本周已到','Mark ordered':'标记已下单','Purchase date':'购买日期','Quantity bought':'购买数量','Not ordered yet':'还没下单','No ETA':'没有到货日期','running low':'库存不足','Add to list':'加入清单','Purchase list':'采购清单','Running low':'库存不足','Save and close':'保存并关闭','Receiving':'收货','Counting':'点货中','Added to stock':'已入库','No orders imported yet':'还没有导入的订单','checked':'已点','Add to stock':'加入库存','Not checked':'未点','Short':'短缺','Received so far':'已收','Search name or colour':'搜索名字或颜色','Send short list to supplier':'把短缺发给供应商','Open in Stock':'打开库存','All saved':'已保存','Checking':'点货中','lines short':'行短缺','stock items':'库存项目','stock value added':'新增库存价值','+ Add flower instructions':'+ 添加花艺要求','Draft':'草稿','Archived':'已归档','Invoice':'发票','Copy invoice link':'复制发票链接','Invoice link unavailable, try again':'无法取得发票链接，请再试','No customer phone · link copied':'没有顾客电话 · 已复制链接','Invoice link copied':'已复制发票链接','Payment slips':'付款收据','Upload slip':'上传收据','New password':'新密码','Set password':'设定密码','At least 6 characters':'至少 6 个字符','PDF slip':'PDF 收据','Use a photo or a PDF':'请用照片或 PDF','PDF is too large (max 3 MB)':'PDF 太大（最多 3 MB）','flowers to buy':'要买的花','orders counted':'计入订单','In stock':'有库存','Enough':'够用','See them':'查看','No orders with a flower recipe on these dates.':'这段日期没有带花材配方的订单。','Every order on these dates has a flower recipe.':'这段日期的订单都有花材配方。','All sizes':'所有尺寸','Flower prep':'花材准备','Flower list':'花材清单','By day':'按日期','Needs recipe':'需要配方','Tomorrow':'明天','Next 3 days':'未来 3 天','Next 7 days':'未来 7 天','Pick dates':'选日期','From':'从','To':'到','Flower':'花材','Need':'需要','To buy':'要买','Copy to-buy list':'复制要买清单','Add recipe':'添加配方','View all':'查看全部','orders tomorrow':'明天订单','next 7 days':'未来 7 天','need a recipe':'需要配方','No orders with a flower recipe this day.':'这天没有带花材配方的订单。','Every order in the next 7 days has a flower recipe.':'未来 7 天的订单都有花材配方。','No flowers needed for these dates.':'这段日期不需要花。','No orders to prep this day.':'这天没有要准备的订单。','Flowers to prep':'待准备花材','No flower recipe yet':'还没有花材配方','No orders in the next 7 days.':'未来 7 天没有订单。','Timeline':'时间线','Route started':'路线已出发','On the way message sent':'已发送在路上通知','No card':'不需要卡片','Mark as done':'标记完成','Manage Lalamove':'管理 Lalamove','Track':'追踪','Edit route':'编辑路线','Change start point':'更改出发点','Company / Building':'公司 / 大楼','Company, restaurant, hotel, hospital (optional)':'公司、餐厅、酒店、医院（选填）','Set delivery fee':'设定运费','Payment slip':'付款收据','Upload slip':'上传收据','Send form':'发送表格','Resend form':'重发表格','Copy link':'复制链接','Customer form':'顾客表格','Waiting for customer':'等待顾客','Verify payment':'确认付款','verify payment':'确认付款','Customer remark':'顾客备注','Not sent':'未发送','Customer needs an invoice':'顾客需要发票','Remove the invoice request?':'取消发票要求？','Running low':'库存不足','Nothing is running low':'没有库存不足的','Purchase list':'采购清单','Add all':'全部加入','Received':'已收货','How many arrived':'到货数量','Just tick':'只打勾','Purchase':'采购','Materials':'材料','Recipes':'配方','Stock':'库存','Manage categories':'管理分类','Add material':'添加材料','New design':'新设计','Clear done':'清除已完成','Add item':'添加','Supplier notes':'供应商备注','Not linked':'不连接','Adds to stock':'加入库存','Nothing to buy':'没有要买的','Website':'网站','Omakase':'Omakase','Payment note':'付款备注','Note':'备注','to deliver':'待送','on the way':'在路上','delivered':'已送达','unassigned':'未分配','Unassigned':'未分配','Pending deliveries':'待送订单','Next':'下一站','On the way':'在路上','Delivered':'已送达','by':'由','Show map':'显示地图','Hide map':'隐藏地图','Add to route':'加入路线','New route':'新路线','Book with Lalamove':'用 Lalamove 下单','Manage':'管理','Deliver to':'送货地址','Recipient':'收花人','Items':'商品','Stops':'站点','Delivery instructions':'送货说明','Replace photo':'更换照片','Start route':'开始路线','All delivered':'全部已送达','Any driver':'任意司机','Add orders to this route':'把订单加入这条路线','Total items to load':'需装货总数','Delivery':'配送','Waiting for payment':'待付款','Ready for Shopify':'待送 Shopify','need payment':'待付款','ready to send':'待送出','in Shopify':'在 Shopify','Unpaid, pay later':'未付款，稍后付','Upload slip':'上传付款单','Payment slip':'付款单','Uploading':'上传中','Payment':'付款','Undo':'撤销','Overdue':'已过期','Needs action':'待处理','In Shopify':'在 Shopify','To make':'待制作','All upcoming':'所有待办','This week':'本周','New order':'新订单',
   'Today':'今天','Fulfilled':'已完成','Overdue':'逾期','All':'全部',
   'can make':'可做','Browse stock':'按照片选库存','Removed':'已删除','Same as design':'跟设计一样','Design':'设计','Added':'新加','Add to design':'加入设计','Self collect':'自取','Avg order':'平均单价','Revenue':'营业额','Nothing found':'没有找到','Not tracked':'不追踪','in stock':'库存',"Can't make":'做不了',"can't make":'做不了','No materials':'未设材料','Short first':'最先缺','Out':'缺货','Search designs or materials':'搜索设计或材料',
   'Condolence':'吊唁','Grand Opening':'开张','Orchids':'兰花','Cakes':'蛋糕','Fruits & Hampers':'水果礼篮','Flower Basket':'花篮','Vase':'花瓶',
@@ -6446,7 +6450,7 @@ function renderOrders() {
 }
 
 function switchStockTab(tab) {
-  const panes = { inv:'stock-pane-inv', rec:'stock-pane-rec', pur:'stock-pane-pur', po:'stock-pane-po' };
+  const panes = { inv:'stock-pane-inv', rec:'stock-pane-rec', fp:'stock-pane-fp', pur:'stock-pane-pur', po:'stock-pane-po' };
   Object.keys(panes).forEach(k => {
     const p=document.getElementById(panes[k]); if(p) p.style.display = k===tab?'':'none';
     const t=document.getElementById('stock-tab-'+k); if(t) t.classList.toggle('on', k===tab);
@@ -6455,6 +6459,109 @@ function switchStockTab(tab) {
   if(tab==='rec') renderRecipes();
   if(tab==='pur') renderPurchase();
   if(tab==='po') renderPOList();
+  if(tab==='fp') renderFreshPrices();
+}
+// ── Fresh flower price list (selling price per unit). Each flower is a not-tracked material
+// in the Fresh Flowers category: never counted or deducted, priced by item.sell.
+function _ensureFreshCat(){
+  if (INV_CATS.some(c=>c.key==='fresh')) return;
+  INV_CATS.push({ key:'fresh', label:'Fresh Flowers' });
+  _catsPatch(a=>{ if (!a.some(c=>c.key==='fresh')) a.push({ key:'fresh', label:'Fresh Flowers' }); });
+}
+let _fpQ = '';
+const _FP_UNITS = ['stems','bunches','pcs'];
+function _fpUnitOpts(u){ const us=_FP_UNITS.includes(u) ? _FP_UNITS : _FP_UNITS.concat([u]); return us.map(x=>'<option value="'+esc(x)+'"'+(x===u?' selected':'')+'>'+esc(x)+'</option>').join(''); }
+function renderFreshPrices(){
+  const el=document.getElementById('fp-body'); if(!el) return;
+  el.innerHTML = '<form class="fp-add" onsubmit="event.preventDefault();fpAdd()">'
+    + '<input id="fp-n" placeholder="Flower name" aria-label="Flower name" autocomplete="off">'
+    + '<select id="fp-u" aria-label="Unit">'+_fpUnitOpts('stems')+'</select>'
+    + '<input id="fp-p" type="number" min="0" step="0.01" inputmode="decimal" placeholder="RM" aria-label="Price">'
+    + '<button class="btn btn-primary" type="submit">Add</button></form>'
+    + '<input class="stk-search fp-search" type="search" placeholder="Search flowers" aria-label="Search flowers" value="'+esc(_fpQ)+'" oninput="_fpQ=this.value;_fpRows()">'
+    + '<div id="fp-rows"></div>';
+  _fpRows();
+}
+function _fpRows(){
+  const el=document.getElementById('fp-rows'); if(!el) return;
+  const q=String(_fpQ||'').trim().toLowerCase();
+  const list=(INVENTORY||[]).filter(i=>i && i.cat==='fresh' && (!q || String(i.name||'').toLowerCase().includes(q))).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
+  el.innerHTML = list.length
+    ? '<div class="fp-row fp-hd"><span>Flower</span><span>Unit</span><span>Price (RM)</span><span></span></div>' + list.map(i=>'<div class="fp-row">'
+      + '<input value="'+esc(i.name||'')+'" aria-label="Flower name" onchange="fpSet(\''+i.id+'\',\'name\',this.value)">'
+      + '<select aria-label="Unit" onchange="fpSet(\''+i.id+'\',\'unit\',this.value)">'+_fpUnitOpts(i.unit||'stems')+'</select>'
+      + '<input type="number" min="0" step="0.01" inputmode="decimal" value="'+((i.sell!=null && i.sell!=='') ? i.sell : '')+'" placeholder="–" aria-label="Price" onchange="fpSet(\''+i.id+'\',\'sell\',this.value)">'
+      + '<button type="button" class="fp-del" aria-label="Remove '+esc(i.name||'')+'" onclick="fpDel(\''+i.id+'\')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>').join('')
+    : '<div class="fp-empty">'+(q ? 'No flowers match' : 'No fresh flowers yet')+'</div>';
+}
+function fpAdd(){
+  const n=document.getElementById('fp-n'), u=document.getElementById('fp-u'), p=document.getElementById('fp-p'); if(!n) return;
+  const name=String(n.value||'').trim(); if(!name){ n.focus(); return; }
+  if ((INVENTORY||[]).some(i=>i && i.cat==='fresh' && String(i.name||'').trim().toLowerCase()===name.toLowerCase())){ toast('Already in the list'); return; }
+  _ensureFreshCat();
+  const it={ id:'inv-'+Date.now(), name, cat:'fresh', qty:0, unit:(u && u.value) || 'stems', untracked:true, price:null, reorder:null, sku:null, family:null, color:null, size:null, notes:'', photo:'', linked:[] };
+  const pr=parseFloat(p && p.value); if(!isNaN(pr)) it.sell=pr;
+  INVENTORY.push(it); saveInventory([it]); _persistSell(it);
+  n.value=''; if(p) p.value=''; n.focus(); _fpRows(); toast('Added '+name);
+}
+function fpSet(id, f, v){
+  const it=(INVENTORY||[]).find(x=>x.id===id); if(!it) return;
+  if (f==='sell'){ const n=parseFloat(v); if(isNaN(n)) delete it.sell; else it.sell=n; _persistSell(it); toast('Saved'); return; }
+  v=String(v||'').trim(); if(f==='name' && !v){ _fpRows(); return; }
+  it[f]=v; _invSaveMeta(it, { fields:[f] }); toast('Saved');
+}
+function fpDel(id){
+  const it=(INVENTORY||[]).find(x=>x.id===id); if(!it || !confirm('Remove '+(it.name||'this flower')+'?')) return;
+  INVENTORY=INVENTORY.filter(x=>x.id!==id); saveInventory([]); if(hasSB()) sbDelete('inventory', id);
+  if (STOCK_SELL[id]!=null){ delete STOCK_SELL[id]; saveStockSell(); _blobPatch('stock_sell', id, null); }
+  if (typeof _bcSend==='function') _bcSend('inventory');
+  _fpRows(); toast('Removed');
+}
+// Selling price per unit of a recipe row: its stock item's (or colour/size's) price, else a
+// priced material with the same name (fresh flowers first).
+function _recipeUnitPrice(f){
+  if (!f || f.kind==='shop') return null;
+  const it = f.mid ? (INVENTORY||[]).find(x=>x.id===f.mid) : null;
+  if (it){ const sz=f.sid ? _sizeById(it, f.sid) : null; const n=parseFloat((sz && sz.sell!=null && sz.sell!=='') ? sz.sell : it.sell); if(!isNaN(n)) return n; }
+  const k=String(f.name||'').trim().toLowerCase(); if(!k) return null;
+  const m=(INVENTORY||[]).filter(i=>i && String(i.name||'').trim().toLowerCase()===k && i.sell!=null && i.sell!=='');
+  const p=m.find(i=>i.cat==='fresh') || m[0]; const n=p ? parseFloat(p.sell) : NaN; return isNaN(n) ? null : n;
+}
+function _recipeAmt(f){ if(!f || f.removed) return null; const u=_recipeUnitPrice(f); return u==null ? null : Math.round(u*(parseFloat(f.qty)||0)*100)/100; }
+const _rmAmt = n => 'RM '+(Math.round((+n||0)*100)/100).toFixed(2);
+function _recipePriceSum(){
+  const el=document.getElementById('recipe-price'); if(!el) return;
+  let tot=0, any=false; const gt=new Map();
+  document.querySelectorAll('#recipe-rows .recipe-row').forEach(r=>{
+    const pr=r.querySelector('.recipe-pr'), name=String(r.querySelector('.recipe-flower-name')?.value||'').trim();
+    const q=parseFloat(r.querySelector('.recipe-qty')?.value)||0, d=r.dataset;
+    const u=(name && !r.classList.contains('is-removed')) ? _recipeUnitPrice({ name, mid:(d.mid && d.kind!=='shop') ? d.mid : null, sid:d.sid, kind:d.kind }) : null;
+    if (pr){ if(u==null){ pr.hidden=true; pr.textContent=''; } else { pr.hidden=false; pr.textContent=_rmAmt(u)+' × '+(Math.round(q*100)/100)+' = '+_rmAmt(u*q); } }
+    if (u!=null){ tot+=u*q; any=true; const g=r.closest('.recipe-grp'); if(g) gt.set(g, (gt.get(g)||0)+u*q); }
+  });
+  document.querySelectorAll('#recipe-rows .recipe-grp').forEach(g=>{ const t=g.querySelector('.recipe-grp-tot'); if(t) t.textContent = gt.has(g) ? _rmAmt(gt.get(g)) : ''; });
+  el.hidden=!any; el.innerHTML = any ? '<span>Flowers total</span><span>'+_rmAmt(tot)+'</span>' : '';
+}
+// Manual order with no price yet: price it from its recipe (each product takes its own flowers;
+// flowers not under a product go on the first item).
+function orderPriceFromRecipe(id){
+  const o=ORDERS.find(x=>String(x.id)===String(id)); if(!o) return;
+  const rec=((o.recipe && o.recipe.length) ? o.recipe : _orderDefaultFlowers(o)).filter(f=>f && !f.removed);
+  const prods=_orderProducts(o), groups=prods.length>1 ? _recipeGroups(o, rec) : [{ prod:prods[0]||'', list:rec }];
+  const byProd={}; let tot=0;
+  groups.forEach(g=>{ let sum=0; g.list.forEach(f=>{ const a=_recipeAmt(f); if(a!=null) sum+=a; }); byProd[g.prod]=(byProd[g.prod]||0)+sum; tot+=sum; });
+  tot=Math.round(tot*100)/100; if(!(tot>0)) return;
+  if (!confirm('Set this order\'s price to '+_rmAmt(tot)+'?')) return;
+  const items=(o.lineItems && o.lineItems.length) ? o.lineItems.map(li=>Object.assign({}, li)) : [{ title:o.product||'Flowers', price:null, quantity:1, image:o.image||null }];
+  const amt=items.map(()=>0), used=new Set(); let rest=tot;
+  items.forEach((li,k)=>{ const t=String(li.title||'').trim(); if(byProd[t]!=null && !used.has(t)){ used.add(t); amt[k]=Math.round(byProd[t]*100)/100; rest-=amt[k]; } });
+  rest=Math.round(rest*100)/100; if(rest>0.004) amt[0]+=rest;
+  items.forEach((li,k)=>{ li.price=(Math.round(amt[k]/(li.quantity||1)*100)/100).toFixed(2); });
+  o.lineItems=items; o.total=tot.toFixed(2);
+  saveOrderPatch(o, { line_items:items, total:o.total });
+  if (_dpId===o.id && typeof _renderDP==='function') _renderDP(_dpLastOrder||localToDPOrder(o), o);
+  if (typeof renderAll==='function') renderAll();
+  toast('✓ Price set to '+_rmAmt(tot));
 }
 // Counts on the Stock tabs: items that need restocking, and what's still to buy.
 function _stkTabCounts(){
@@ -8222,6 +8329,7 @@ function poSendShort(){
 }
 
 function renderInventory() {
+  { const fp=document.getElementById('stock-pane-fp'); if (fp && fp.style.display!=='none' && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#fp-body'))) _fpRows(); }
   const cont = document.getElementById('inv-body'); if(!cont) return;
   _stkTabCounts();
   const hasShop = !!(SHOPIFY_STOCK && SHOPIFY_STOCK.length) || _shopStockLoading || !!_shopStockErr;
@@ -16490,7 +16598,7 @@ function openRecipe(id) {
   if (_recipeMulti){
     _recipeGroups(o, recipe).forEach((g,gi)=>{
       const sec=document.createElement('div'); sec.className='recipe-grp'; sec.dataset.prod=g.prod;
-      sec.innerHTML='<div class="recipe-grp-h"><span>'+esc(g.prod||'Whole order')+'</span><span class="recipe-grp-b"><button type="button" class="btn btn-ghost btn-sm" onclick="addRecipeRow('+gi+')">+ Add</button><button type="button" class="btn btn-ghost btn-sm" onclick="openRecipeBrowse(\'order\','+gi+')">Browse stock</button></span></div><div class="recipe-grp-rows"></div>';
+      sec.innerHTML='<div class="recipe-grp-h"><span>'+esc(g.prod||'Whole order')+' <span class="recipe-grp-tot"></span></span><span class="recipe-grp-b"><button type="button" class="btn btn-ghost btn-sm" onclick="addRecipeRow('+gi+')">+ Add</button><button type="button" class="btn btn-ghost btn-sm" onclick="openRecipeBrowse(\'order\','+gi+')">Browse stock</button></span></div><div class="recipe-grp-rows"></div>';
       rows.appendChild(sec);
       g.list.forEach(f=>_renderRecipeRow(Object.assign({}, f, { prod:g.prod||undefined }), _recipeIdx++));
     });
@@ -16588,6 +16696,7 @@ function _renderRecipeRow(f, idx) {
       <input class="recipe-flower-name" autocomplete="off" style="width:100%" placeholder="e.g. Red Rose, Baby's Breath" value="${esc(f.name||'')}"${f.design?' readonly':''} oninput="updateRecipeRow(${idx},'name',this.value);_recipeMatPick(this);_recipeMatSearch(this)" onfocus="_recipeMatSearch(this)" onblur="setTimeout(()=>_recipeMatHide(this),180)">
       <div class="rcp-sug" style="display:none"></div>
       <span class="recipe-stk" style="font-size:10.5px;color:var(--c-sage);padding-left:2px;${_lbl?'':'display:none'}">${_lbl}</span>
+      <span class="recipe-pr" hidden></span>
       <div class="recipe-szs"></div>
     </div>
     <span class="recipe-tag"></span>
@@ -16610,6 +16719,7 @@ function _recipeRowTag(row){
 }
 // What saving changes against the design: materials put back / taken on top of it.
 function _recipeSum(){
+  _recipePriceSum();
   const el=document.getElementById('recipe-sum'); if(!el) return;
   if(!_recipeHasDesign){ el.hidden=true; el.innerHTML=''; return; }
   const back=[], extra=[];
@@ -17133,11 +17243,16 @@ function _renderDP(order, localOrder){
 // Order panel recipe: by product when the order has more than one; 5 rows per product until Show all.
 function _dpRecipeList(o, recipe){
   const groups = _orderProducts(o).length > 1 ? _recipeGroups(o, recipe).filter(g=>g.list.length) : [{ prod:'', list:recipe }];
-  let more = 0;
-  const html = groups.map(g=>(groups.length>1 ? '<div class="dp-rcp-prod">'+esc(g.prod||'Whole order')+'</div>' : '')
-    + g.list.map((f,i)=>{ if(i>=5) more++; return '<div class="dp-rcp-row'+(i>=5?' dp-rcp-more':'')+'" style="font-size:12px;padding:4px 0;border-bottom:1px solid var(--c-border);display:flex;gap:8px"><span style="color:var(--c-muted);display:inline-flex">'+di('leaf',13)+'</span><span><strong>'+esc(String(f.qty))+'</strong> '+esc(f.unit||'')+' '+esc(f.name||'')+'</span></div>'; }).join('')).join('');
+  let more = 0, tot = 0, anyAmt = false;
+  const html = groups.map(g=>{
+    const amts=g.list.map(_recipeAmt), ga=amts.filter(a=>a!=null);
+    if (ga.length){ anyAmt=true; tot+=ga.reduce((x,y)=>x+y,0); }
+    return (groups.length>1 ? '<div class="dp-rcp-prod"><span>'+esc(g.prod||'Whole order')+'</span>'+(ga.length?'<span>'+_rmAmt(ga.reduce((x,y)=>x+y,0))+'</span>':'')+'</div>' : '')
+    + g.list.map((f,i)=>{ if(i>=5) more++; return '<div class="dp-rcp-row'+(i>=5?' dp-rcp-more':'')+'" style="font-size:12px;padding:4px 0;border-bottom:1px solid var(--c-border);display:flex;gap:8px"><span style="color:var(--c-muted);display:inline-flex">'+di('leaf',13)+'</span><span><strong>'+esc(String(f.qty))+'</strong> '+esc(f.unit||'')+' '+esc(f.name||'')+'</span>'+(amts[i]!=null?'<span class="dp-rcp-amt">'+_rmAmt(amts[i])+'</span>':'')+'</div>'; }).join(''); }).join('');
+  const _tot = anyAmt ? '<div class="dp-rcp-tot"><span>Flowers total</span><span>'+_rmAmt(tot)+'</span></div>'
+    + ((o.src==='manual' && !(orderTotal(o)>0) && tot>0) ? '<button type="button" class="dp-rcp-use" onclick="orderPriceFromRecipe(\''+o.id+'\')">Use '+_rmAmt(tot)+' as price</button>' : '') : '';
   return '<div class="dp-rcp'+(more?' is-short':'')+'">'+html+'</div>'
-    + (more ? '<button type="button" class="dp-rcp-tgl" aria-expanded="false" onclick="const w=this.previousElementSibling, sh=w.classList.toggle(\'is-short\'); this.setAttribute(\'aria-expanded\', String(!sh)); this.textContent = sh ? this.dataset.more : this.dataset.less" data-more="Show all '+recipe.length+'" data-less="Show less">Show all '+recipe.length+'</button>' : '');
+    + (more ? '<button type="button" class="dp-rcp-tgl" aria-expanded="false" onclick="const w=this.previousElementSibling, sh=w.classList.toggle(\'is-short\'); this.setAttribute(\'aria-expanded\', String(!sh)); this.textContent = sh ? this.dataset.more : this.dataset.less" data-more="Show all '+recipe.length+'" data-less="Show less">Show all '+recipe.length+'</button>' : '') + _tot;
 }
 function _renderDPInner(order, localOrder) {
   // The passed localOrder can be a stale snapshot captured before a load/sync (e.g.
@@ -17672,6 +17787,7 @@ window.addEventListener('pageshow', (e) => { if (e.persisted) _maybeAutoRefresh(
       <div id="recipe-std-banner"></div>
       <div id="recipe-rows" style="display:flex;flex-direction:column"></div>
       <div id="recipe-sum" class="recipe-sum" aria-live="polite" hidden></div>
+      <div id="recipe-price" class="recipe-price" aria-live="polite" hidden></div>
       <datalist id="recipe-mat-opts"></datalist>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px">
         <span id="recipe-add-all" style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="addRecipeRow()" style="align-self:flex-start">+ Add flower</button><button class="btn btn-ghost btn-sm" onclick="openRecipeBrowse()">Browse stock</button></span>
