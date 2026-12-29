@@ -877,6 +877,20 @@ body.role-driver .shell{grid-template-columns:1fr}
 .recipe-unit:focus{border-color:var(--c-burg)}
 .recipe-del{width:26px;height:26px;border-radius:var(--r);border:1px solid var(--c-border);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--c-muted);cursor:pointer;flex-shrink:0;}
 .recipe-del:hover{border-color:var(--c-red);color:var(--c-red);background:var(--c-red-bg)}
+.recipe-tag{flex:none;font-size:10.5px;padding:1px 6px;border:1px solid #c9d4cc;color:var(--c-sage);border-radius:2px;white-space:nowrap}
+.recipe-tag[hidden]{display:none}
+.recipe-tag.add{border-color:#e2c9a4;color:#8a5a1c}
+.recipe-tag.rm{border-color:#e9b8ae;color:var(--c-red)}
+.recipe-undo{display:none;flex:none;border:0;background:none;color:var(--c-sage);text-decoration:underline;font-size:12px;cursor:pointer;padding:4px}
+.recipe-row.is-removed .recipe-undo{display:inline-block}
+.recipe-row.is-removed .recipe-qty,.recipe-row.is-removed .recipe-unit,.recipe-row.is-removed .recipe-del,.recipe-row.is-removed .recipe-szs,.recipe-row.is-removed .recipe-stk{display:none!important}
+.recipe-row.is-removed .recipe-flower-name{text-decoration:line-through;color:var(--c-muted)}
+.recipe-row.is-removed .recipe-th{filter:grayscale(1)}
+.recipe-flower-name[readonly]{background:transparent;border-color:transparent;cursor:default}
+.recipe-sum{background:var(--c-bg);padding:8px 11px;margin:8px 0 2px;font-size:12px;line-height:1.7}
+.recipe-sum[hidden]{display:none}
+.recipe-sum .rs-back{color:var(--c-sage)}
+.recipe-sum .rs-extra{color:#8a5a1c}
 
 /* ── follow-up detail panel ──────────────────────────────────── */
 .fu-dp{
