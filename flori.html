@@ -788,8 +788,9 @@
       </div>
       <div class="osec" style="margin:18px 0 8px">Materials used</div>
       <div id="rbom-comps"></div>
-      <div class="ff" style="position:relative;margin-top:10px">
-        <input id="rbom-mat-search" type="text" placeholder="+ Add a material from stock…" autocomplete="off" oninput="rbomMatSearch(this.value)" onfocus="rbomMatSearch(this.value,1)" onclick="rbomMatSearch(this.value,1)">
+      <div class="ff rbom-add" style="position:relative;margin-top:10px">
+        <input id="rbom-mat-search" type="text" placeholder="+ Add a material from stock…" autocomplete="off" oninput="rbomMatSearch(this.value)">
+        <button type="button" class="btn btn-ghost" onclick="openRecipeBrowse('bom')">Browse stock</button>
         <div id="rbom-mat-results" class="rcp-sug" style="display:none"></div>
       </div>
       <div class="btn-row" style="margin-top:16px">
@@ -1685,7 +1686,7 @@ const I18N_ZH = {
   'New website order':'网站新订单','Receipt uploaded':'顾客上传了收据','Order form filled in':'顾客填好了表格','Open':'打开','Close':'关闭',
   'To do':'待处理','Waiting':'等顾客','Open draft':'打开草稿','Check payment':'核对付款','Drafts to finish':'未完成的草稿','Open draft in Shopify':'到 Shopify 打开草稿',
   'It is not an order yet.':'还不是订单。','Open the draft in Shopify':'在 Shopify 打开草稿','Check it, then press Create order':'检查后按 Create order','Later':'稍后',
-  'Nothing to do now':'现在没有要处理的','Show older':'显示更早的', 'No materials in stock yet':'库存还没有材料','No date':'没有日期','No one to wait for':'没有在等的顾客','Pay later':'稍后付款','Send to Shopify':'送去 Shopify',
+  'Nothing to do now':'现在没有要处理的','Show older':'显示更早的','No date':'没有日期','No one to wait for':'没有在等的顾客','Pay later':'稍后付款','Send to Shopify':'送去 Shopify',
   'Courier':'快递','To pack':'待包装','Packed':'已包装','Shipped':'已寄出','Pack today':'今天要寄','Mark shipped':'标记已寄出',
   'Tracking number':'快递单号','Email the customer':'Email 通知顾客','Open WhatsApp with the message':'打开 WhatsApp 讯息','Packed, waiting for pickup':'已包装，等快递来收',
   // Header / nav
@@ -1703,7 +1704,7 @@ const I18N_ZH = {
   // Daily Orders
   'By Product':'按产品','By Date':'按日期','+ Add Order':'+ 新增订单','Select date':'选择日期','Pick a date':'选择日期','Update Shopify':'更新 Shopify','Invoice number':'发票号码','Invoice requested':'需要发票','Record invoice no.':'记录发票号码','Receipt uploaded':'已上传收据','Form submitted':'已提交表格','Copy form link':'复制表格链接','Public holidays':'公共假期','No upcoming holidays':'没有即将到来的假期','Holiday added':'已加假期','Pick a date':'请选日期','Add another slip':'再加一张收据','Add slip':'加收据','Send invoice':'发送发票','Invoice sent':'发票已发送','To make':'制作','Not sent':'未发送','Open invoice':'打开发票','Send on WhatsApp':'用 WhatsApp 发送','Copy link':'复制链接','Slip':'收据','Paid':'已付款','Unpaid':'未付款','Designer':'花艺师','Priority':'优先','Items & price':'商品与价格','Flower recipe':'花材配方','Order note':'订单备注','Photos':'照片','Timeline':'时间线','Card message':'卡片内容','Flower instructions':'花艺要求','Delivery instructions':'送货说明','Remark (whole order)':'备注（整单）','Import order':'导入订单','Uses per order':'每单用量','per order':'每单','To buy':'要买','Ordered':'已下单','Arrived':'已到货','Arrived this week':'本周已到','Mark ordered':'标记已下单','Purchase date':'购买日期','Quantity bought':'购买数量','Not ordered yet':'还没下单','No ETA':'没有到货日期','running low':'库存不足','Add to list':'加入清单','Purchase list':'采购清单','Running low':'库存不足','Save and close':'保存并关闭','Receiving':'收货','Counting':'点货中','Added to stock':'已入库','No orders imported yet':'还没有导入的订单','checked':'已点','Add to stock':'加入库存','Not checked':'未点','Short':'短缺','Received so far':'已收','Search name or colour':'搜索名字或颜色','Send short list to supplier':'把短缺发给供应商','Open in Stock':'打开库存','All saved':'已保存','Checking':'点货中','lines short':'行短缺','stock items':'库存项目','stock value added':'新增库存价值','+ Add flower instructions':'+ 添加花艺要求','Draft':'草稿','Archived':'已归档','Invoice':'发票','Copy invoice link':'复制发票链接','Invoice link unavailable, try again':'无法取得发票链接，请再试','No customer phone · link copied':'没有顾客电话 · 已复制链接','Invoice link copied':'已复制发票链接','Payment slips':'付款收据','Upload slip':'上传收据','New password':'新密码','Set password':'设定密码','At least 6 characters':'至少 6 个字符','PDF slip':'PDF 收据','Use a photo or a PDF':'请用照片或 PDF','PDF is too large (max 3 MB)':'PDF 太大（最多 3 MB）','flowers to buy':'要买的花','orders counted':'计入订单','In stock':'有库存','Enough':'够用','See them':'查看','No orders with a flower recipe on these dates.':'这段日期没有带花材配方的订单。','Every order on these dates has a flower recipe.':'这段日期的订单都有花材配方。','All sizes':'所有尺寸','Flower prep':'花材准备','Flower list':'花材清单','By day':'按日期','Needs recipe':'需要配方','Tomorrow':'明天','Next 3 days':'未来 3 天','Next 7 days':'未来 7 天','Pick dates':'选日期','From':'从','To':'到','Flower':'花材','Need':'需要','To buy':'要买','Copy to-buy list':'复制要买清单','Add recipe':'添加配方','View all':'查看全部','orders tomorrow':'明天订单','next 7 days':'未来 7 天','need a recipe':'需要配方','No orders with a flower recipe this day.':'这天没有带花材配方的订单。','Every order in the next 7 days has a flower recipe.':'未来 7 天的订单都有花材配方。','No flowers needed for these dates.':'这段日期不需要花。','No orders to prep this day.':'这天没有要准备的订单。','Flowers to prep':'待准备花材','No flower recipe yet':'还没有花材配方','No orders in the next 7 days.':'未来 7 天没有订单。','Timeline':'时间线','Route started':'路线已出发','On the way message sent':'已发送在路上通知','No card':'不需要卡片','Mark as done':'标记完成','Manage Lalamove':'管理 Lalamove','Track':'追踪','Edit route':'编辑路线','Change start point':'更改出发点','Company / Building':'公司 / 大楼','Company, restaurant, hotel, hospital (optional)':'公司、餐厅、酒店、医院（选填）','Set delivery fee':'设定运费','Payment slip':'付款收据','Upload slip':'上传收据','Send form':'发送表格','Resend form':'重发表格','Copy link':'复制链接','Customer form':'顾客表格','Waiting for customer':'等待顾客','Verify payment':'确认付款','verify payment':'确认付款','Customer remark':'顾客备注','Not sent':'未发送','Customer needs an invoice':'顾客需要发票','Remove the invoice request?':'取消发票要求？','Running low':'库存不足','Nothing is running low':'没有库存不足的','Purchase list':'采购清单','Add all':'全部加入','Received':'已收货','How many arrived':'到货数量','Just tick':'只打勾','Purchase':'采购','Materials':'材料','Recipes':'配方','Stock':'库存','Manage categories':'管理分类','Add material':'添加材料','New design':'新设计','Clear done':'清除已完成','Add item':'添加','Supplier notes':'供应商备注','Not linked':'不连接','Adds to stock':'加入库存','Nothing to buy':'没有要买的','Website':'网站','Omakase':'Omakase','Payment note':'付款备注','Note':'备注','to deliver':'待送','on the way':'在路上','delivered':'已送达','unassigned':'未分配','Unassigned':'未分配','Pending deliveries':'待送订单','Next':'下一站','On the way':'在路上','Delivered':'已送达','by':'由','Show map':'显示地图','Hide map':'隐藏地图','Add to route':'加入路线','New route':'新路线','Book with Lalamove':'用 Lalamove 下单','Manage':'管理','Deliver to':'送货地址','Recipient':'收花人','Items':'商品','Stops':'站点','Delivery instructions':'送货说明','Replace photo':'更换照片','Start route':'开始路线','All delivered':'全部已送达','Any driver':'任意司机','Add orders to this route':'把订单加入这条路线','Total items to load':'需装货总数','Delivery':'配送','Waiting for payment':'待付款','Ready for Shopify':'待送 Shopify','need payment':'待付款','ready to send':'待送出','in Shopify':'在 Shopify','Unpaid, pay later':'未付款，稍后付','Upload slip':'上传付款单','Payment slip':'付款单','Uploading':'上传中','Payment':'付款','Undo':'撤销','Overdue':'已过期','Needs action':'待处理','In Shopify':'在 Shopify','To make':'待制作','All upcoming':'所有待办','This week':'本周','New order':'新订单',
   'Today':'今天','Fulfilled':'已完成','Overdue':'逾期','All':'全部',
-  'can make':'可做','Browse stock':'按照片选库存','Self collect':'自取','Avg order':'平均单价','Revenue':'营业额','Nothing found':'没有找到','Not tracked':'不追踪','in stock':'库存',"Can't make":'做不了',"can't make":'做不了','No materials':'未设材料','Short first':'最先缺','Out':'缺货','Search designs or materials':'搜索设计或材料',
+  'can make':'可做','Browse stock':'按照片选库存','Add to design':'加入设计','Self collect':'自取','Avg order':'平均单价','Revenue':'营业额','Nothing found':'没有找到','Not tracked':'不追踪','in stock':'库存',"Can't make":'做不了',"can't make":'做不了','No materials':'未设材料','Short first':'最先缺','Out':'缺货','Search designs or materials':'搜索设计或材料',
   'Condolence':'吊唁','Grand Opening':'开张','Orchids':'兰花','Cakes':'蛋糕','Fruits & Hampers':'水果礼篮','Flower Basket':'花篮','Vase':'花瓶',
   'Pickup':'自取','Delivery':'送货','× Clear date filter':'× 清除日期筛选',
   // Stock
@@ -3388,11 +3389,10 @@ function rbomQty(i,d){ const c=_recEdit.components[i]; if(!c) return; const q=+(
 // Typed quantity: part stems allowed (0.3 = a third of a stem), comma or dot.
 function rbomSetQty(i,v){ const c=_recEdit && _recEdit.components[i]; if(!c) return; const q=parseFloat(String(v||'').replace(',','.')); if(q>0) c.qty=Math.round(q*100)/100; _rbomRenderComps(); }
 function rbomRemove(i){ _recEdit.components.splice(i,1); _rbomRenderComps(); }
-function rbomMatSearch(q,browse){
+function rbomMatSearch(q){
   const box=document.getElementById('rbom-mat-results'); if(!box) return;
   const raw=String(q||'').trim(); q=raw.toLowerCase();
-  box.classList.toggle('rcp-sug-tall', !q);
-  if(!q){ if(browse) _rbomMatBrowse(box); else { box.style.display='none'; box.innerHTML=''; } return; }
+  if(!q){ box.style.display='none'; box.innerHTML=''; return; }
   const shopTag=' <span style="font-size:8px;font-weight:700;color:#1B4F9C;border:1px solid #B9D4F5;border-radius:3px;padding:0 4px;vertical-align:1px">Shopify</span>';
   // A material with colours is listed once per colour, so a design takes the exact one it uses.
   const man=[];
@@ -3415,27 +3415,6 @@ function rbomMatSearch(q,browse){
   _rbomMatResults=rows;
   const addRow='<div class="rcp-sug-row" onmousedown="rbomAddUntracked()" style="color:var(--c-burg);font-weight:600">+ '+(LANG==='zh'?'新建未入库材料':'Add')+' "'+esc(raw)+'"'+(LANG==='zh'?'':' · not-tracked material')+'</div>';
   box.innerHTML = (rows.length ? rows.map((r,k)=>'<div class="rcp-sug-row" onmousedown="rbomMatPick('+k+')">'+esc(r.name)+(r.shop?shopTag:'')+' <span style="color:var(--c-muted);float:right">'+r.qty+(r.shop?'':' '+esc(r.unit))+'</span></div>').join('') : '') + addRow;
-  box.style.display='';
-}
-// Empty search box: list every stock material by category, so staff can browse instead of guessing names.
-function _rbomMatBrowse(box){
-  const inv=(typeof INVENTORY!=='undefined'?INVENTORY:[]), cats=(typeof INV_CATS!=='undefined'?INV_CATS:[]);
-  const order=cats.map(c=>c.key), groups={};
-  inv.forEach(i=>{ const k=order.includes(i.cat)?i.cat:'_other'; (groups[k]=groups[k]||[]).push(i); });
-  const rows=[]; let html='';
-  order.concat(['_other']).forEach(k=>{
-    const list=(groups[k]||[]).slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
-    if(!list.length) return;
-    const cat=cats.find(c=>c.key===k);
-    html+='<div class="rcp-sug-hd">'+esc(cat?cat.label:'Other')+'</div>';
-    list.forEach(i=>{
-      const nm=String(i.name||'');
-      const items=itemHasSizes(i) ? itemSizes(i).map(sz=>({shop:false,id:i.id,sid:sz.id,name:nm+' · '+(sz.label||''),qty:parseInt(sz.qty,10)||0,unit:i.unit||''})) : [{shop:false,id:i.id,name:nm,qty:i.qty||0,unit:i.unit||''}];
-      items.forEach(r=>{ const k2=rows.length; rows.push(r); html+='<div class="rcp-sug-row" onmousedown="rbomMatPick('+k2+')">'+esc(r.name)+' <span style="color:var(--c-muted);float:right">'+(i.untracked?'':r.qty+' '+esc(r.unit))+'</span></div>'; });
-    });
-  });
-  _rbomMatResults=rows;
-  box.innerHTML=html||'<div class="rcp-sug-row" style="cursor:default;color:var(--c-muted)">No materials in stock yet</div>';
   box.style.display='';
 }
 // Create a NOT-TRACKED material on the fly from the design editor (name only — no stock count),
@@ -16706,14 +16685,15 @@ function _recipeApplyStock(o, oldRows, newRows){
 }
 
 // ── Browse stock by photo (order Flower Recipe): category tabs, photo grid, size + qty ──
-let _rbwCat = null, _rbwSel = null, _rbwQty = 1, _rbwSid = null;
+let _rbwCat = null, _rbwSel = null, _rbwQty = 1, _rbwSid = null, _rbwFor = 'order';
 const _RBW_FIRST = ['pot','basket','flower box'];
 function _rbwCats(){
   const n = {}; (INVENTORY||[]).forEach(i=>{ if (i && i.name){ const c=i.cat||'other'; n[c]=(n[c]||0)+1; } });
   const rank = k => { const l=String(_catLabel(k)).toLowerCase(), i=_RBW_FIRST.findIndex(x=>k===x || l.includes(x)); return i<0 ? 9 : i; };
   return Object.keys(n).sort((a,b)=>rank(a)-rank(b) || n[b]-n[a]).map(k=>({ k, n:n[k] }));
 }
-function openRecipeBrowse(){
+function openRecipeBrowse(forWhat){
+  _rbwFor = forWhat==='bom' ? 'bom' : 'order';
   const cats = _rbwCats(); if (!cats.length){ toast('No stock yet'); return; }
   if (!_rbwCat || !cats.some(c=>c.k===_rbwCat)) _rbwCat = cats[0].k;
   _rbwSel = null; const q=document.getElementById('rbw-q'); if (q) q.value='';
@@ -16755,13 +16735,24 @@ function _rbwSheet(){
     + '<button type="button" class="mc-x" aria-label="Close" onclick="_rbwSel=null;_rbwRender()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>'
     + (itemHasSizes(it) ? '<div class="rbw-lab">'+(zh?'尺寸':'Size')+'</div><div class="rbw-szs">'+itemSizes(it).map(s=>'<button type="button" class="recipe-sz'+(s.id===_rbwSid?' on':'')+((parseInt(s.qty,10)||0)<=0?' out':'')+'" onclick="_rbwSid=\''+s.id+'\';_rbwSheet()">'+esc(s.label||'')+' <span>'+(it.untracked?'':(parseInt(s.qty,10)||0))+'</span></button>').join('')+'</div>' : '')
     + '<div class="rbw-lab">'+(zh?'数量':'Qty')+'</div><div class="rbw-step"><button type="button" aria-label="Less" onclick="_rbwQty=Math.max(1,_rbwQty-1);_rbwSheet()">−</button><b>'+_rbwQty+'</b><button type="button" aria-label="More" onclick="_rbwQty++;_rbwSheet()">+</button></div>'
-    + '<button type="button" class="btn btn-primary rbw-add" onclick="_rbwAdd()">'+(zh?'加入配方':'Add to recipe')+'</button>';
+    + '<button type="button" class="btn btn-primary rbw-add" onclick="_rbwAdd()">'+(_rbwFor==='bom'?'Add to design':(zh?'加入配方':'Add to recipe'))+'</button>';
   el.hidden = false;
 }
 function _rbwAdd(){
   const it = _rbwSel ? (INVENTORY||[]).find(x=>x.id===_rbwSel) : null; if (!it) return;
   const sz = _rbwSid ? _sizeById(it, _rbwSid) : null;
   const name = sz ? it.name+' · '+(sz.label||'') : it.name;
+  if (_rbwFor==='bom'){
+    // design editor: one line per material (and per size/colour); picking it again adds to its qty
+    if (!_recEdit) return;
+    const ex = _rbomOpts.length ? null : _recEdit.components.find(c=>c.mid===it.id && (c.sid||null)===(sz?sz.id:null));
+    if (ex) ex.qty = Math.round(((+ex.qty||0)+_rbwQty)*100)/100;
+    else { const nc={ mid:it.id, name, qty:_rbwQty }; if (sz) nc.sid=sz.id; _recEdit.components.push(nc); }
+    _rbomRenderComps();
+    closeModal('m-rbrowse');
+    toast((LANG==='zh'?'已加入 ':'Added ')+name);
+    return;
+  }
   // fill the last empty row, else add one
   const empty = [...document.querySelectorAll('#recipe-rows .recipe-row')].find(r=>!String(r.querySelector('.recipe-flower-name')?.value||'').trim());
   if (empty) empty.remove();
