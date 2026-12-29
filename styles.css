@@ -2036,15 +2036,17 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .fp-add{display:grid;grid-template-columns:minmax(0,1fr) 110px 110px auto;gap:8px;margin:4px 0 12px}
 .fp-add input,.fp-add select,.fp-row input,.fp-row select{min-height:40px;padding:0 10px;border:1px solid var(--color-rule);background:var(--color-card);font-size:14px;color:var(--c-ink);border-radius:0;width:100%;min-width:0}
 .fp-search{margin-bottom:8px}
-.fp-row{display:grid;grid-template-columns:minmax(0,1fr) 110px 110px 40px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--color-rule)}
+.fp-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 110px 110px 40px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--color-rule)}
 .fp-row input[type=number]{text-align:right;font-family:var(--font-num)}
 .fp-hd{font-size:12px;color:var(--c-muted);border-bottom-color:var(--c-ink)}
-.fp-hd span:nth-child(3){text-align:right}
+.fp-hd span:nth-child(4){text-align:right}
+.fp-nm{min-width:0}
+.fp-nm small{display:block;font-size:11px;color:var(--c-muted);padding:3px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fp-del{width:40px;height:40px;border:none;background:none;color:var(--c-muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .fp-del:hover{color:var(--c-red)}
 .fp-del:focus-visible,.fp-add input:focus-visible,.fp-row input:focus-visible,.fp-row select:focus-visible{outline:2px solid var(--color-accent);outline-offset:0}
 .fp-empty{padding:28px 0;color:var(--c-muted);font-size:13px}
-@media (max-width:560px){.fp-add{grid-template-columns:minmax(0,1fr) 90px}.fp-row{grid-template-columns:minmax(0,1fr) 86px 80px 36px}}
+@media (max-width:560px){.fp-add{grid-template-columns:minmax(0,1fr) 90px}.fp-row{grid-template-columns:minmax(0,1fr) 80px 74px 32px}.fp-row>input:nth-child(2),.fp-hd span:nth-child(2){display:none}}
 .recipe-pr{font-size:11px;color:var(--c-muted);padding-left:2px;font-family:var(--font-num)}
 .recipe-price{display:flex;justify-content:space-between;align-items:baseline;padding:10px 2px 2px;margin-top:4px;border-top:1px solid var(--c-ink);font-size:14px;font-weight:600;color:var(--c-ink)}
 .recipe-price span:last-child,.recipe-grp-tot{font-family:var(--font-num)}
