@@ -1097,8 +1097,8 @@ tr.row-fulfilled:hover td{background:#F2F2F0 !important}
 .rcp-sug-row{padding:8px 10px;font-size:12px;cursor:pointer;border-bottom:1px solid var(--c-border)}
 .rcp-sug-row:last-child{border-bottom:none}
 .rcp-sug-row:hover{background:var(--c-bg)}
-.rbom-add{display:flex;gap:8px;align-items:stretch}
-.rbom-add input{flex:1;min-width:0}
+.ff.rbom-add{display:flex;flex-direction:row;gap:8px;align-items:stretch}
+.ff.rbom-add input{flex:1;min-width:0;width:auto}
 .rbom-add .btn{flex:none;white-space:nowrap}
 .buy-main{flex:1;min-width:0}
 .buy-name{font-size:13px;font-weight:600;color:var(--c-ink)}
