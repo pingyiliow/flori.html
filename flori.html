@@ -17250,8 +17250,8 @@ function _renderDPInner(order, localOrder) {
         + (_pnote ? '<div class="dp-pay-note">'+esc(_pnote)+'</div>' : '')
         + (_pinv ? '<div class="dp-pay-note">'+esc(_pinv)+'</div>' : '')
         + (_unp ? '<button type="button" class="dp-pbtn" onclick="openOrderPay('+_q+')">'+di('wallet',16)+'<span>Record payment</span></button>' : '')
-        + '<details class="dp-pay-more"><summary>Slips &amp; invoice'+(_slipList(_slip).length?' <small>'+_slipList(_slip).length+'</small>':'')+'<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></summary>'
         + (_links ? '<div class="dp-tlinks">'+_links+'</div>' : '')
+        + '<details class="dp-pay-more"><summary>Slips &amp; invoice'+(_slipList(_slip).length?' <small>'+_slipList(_slip).length+'</small>':'')+'<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></summary>'
         + '<div class="dp-slips">'+_slipList(_slip).map(u=>_slipView(u,'dp-pay-slip')).join('')
         + '<button type="button" class="dp-slip-add" onclick="orderAddSlip('+_q+')" aria-label="Add payment slip">'+di('plus',16)+'<span>Slip</span></button></div>'
         + ('<div class="dp-inv" id="dp-inv"><button type="button" class="dp-inv-btn" onclick="dpInvToggle(event)" aria-haspopup="menu" aria-expanded="false">'+di('receipt',18)
