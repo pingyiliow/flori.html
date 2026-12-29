@@ -251,6 +251,7 @@
         <button class="f-btn" type="button" data-fu="done">Done</button>
       </div>
       <div id="fu-tally" class="ord-tally fu-tally"></div>
+      <div class="fud-search" id="fu-done-search" style="display:none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input id="fu-done-q" type="search" placeholder="Name, phone, order no. or item" aria-label="Search done" autocomplete="off" oninput="_fuDoneQ=this.value;renderFollowup()"></div>
       <div class="fu-list" id="followup-tbody"></div>
     </div>
   </div>
@@ -1684,7 +1685,7 @@ const I18N_ZH = {
   'New website order':'网站新订单','Receipt uploaded':'顾客上传了收据','Order form filled in':'顾客填好了表格','Open':'打开','Close':'关闭',
   'To do':'待处理','Waiting':'等顾客','Open draft':'打开草稿','Check payment':'核对付款','Drafts to finish':'未完成的草稿','Open draft in Shopify':'到 Shopify 打开草稿',
   'It is not an order yet.':'还不是订单。','Open the draft in Shopify':'在 Shopify 打开草稿','Check it, then press Create order':'检查后按 Create order','Later':'稍后',
-  'Nothing to do now':'现在没有要处理的','No one to wait for':'没有在等的顾客','Pay later':'稍后付款','Send to Shopify':'送去 Shopify',
+  'Nothing to do now':'现在没有要处理的','Show older':'显示更早的','No date':'没有日期','No one to wait for':'没有在等的顾客','Pay later':'稍后付款','Send to Shopify':'送去 Shopify',
   'Courier':'快递','To pack':'待包装','Packed':'已包装','Shipped':'已寄出','Pack today':'今天要寄','Mark shipped':'标记已寄出',
   'Tracking number':'快递单号','Email the customer':'Email 通知顾客','Open WhatsApp with the message':'打开 WhatsApp 讯息','Packed, waiting for pickup':'已包装，等快递来收',
   // Header / nav
@@ -10204,6 +10205,8 @@ function renderFollowup() {
   const nb=document.getElementById('nb-followup');
   if(nb){ if(todo.length){ nb.textContent=todo.length; nb.style.display=''; } else nb.style.display='none'; nb.style.background=hot?'var(--c-red)':''; nb.style.color=hot?'#fff':''; }
   let list = fuFilter==='done' ? FOLLOWUPS.filter(x=>_fuStage(x)==='done') : fuFilter==='wait' ? wait.slice() : todo.slice();
+  { const ds=document.getElementById('fu-done-search'); if(ds) ds.style.display = fuFilter==='done' ? '' : 'none'; }
+  if (fuFilter==='done'){ _fuRenderDone(tb, list); return; }
   if(!list.length){ const msg = fuFilter==='done' ? 'No entries' : fuFilter==='wait' ? 'No one to wait for' : 'Nothing to do now';
     tb.innerHTML=`<div class="empty" style="padding:56px 20px"><div class="empty-ico">${di('phone',34)}</div><div class="empty-txt">${msg}</div></div>`; return; }
   const chLabel={whatsapp:'WhatsApp',facebook:'Facebook',instagram:'Instagram',shopify:'Shopify',walkin:'Walk-in',other:'Other'};
@@ -10248,6 +10251,35 @@ function renderFollowup() {
   else if (fuFilter==='wait') list.sort(_bySoon);
   else list.sort((a,b) => rank(a)-rank(b) || _bySoon(a,b));
   tb.innerHTML = list.map(row).join('');
+}
+
+// Done: a record to look things up in. Newest first, grouped by month, one line each, searchable.
+let _fuDoneQ='', _fuDoneMonths=2;
+function _fuDoneDate(f){ const d=f.dueDate ? pd(f.dueDate) : null; if(d && !isNaN(+d)) return d; const t=+f.ts||0; return t ? new Date(t) : null; }
+function _fuRenderDone(tb, list){
+  const q=String(_fuDoneQ||'').trim().toLowerCase(), qd=q.replace(/\D/g,'');
+  if(q) list=list.filter(f=>{
+    const hay=[f.name,f.orderNo,f.items,f.recipName,f.recipCompany,f.email,f.contact].concat(Array.isArray(f.itemList)?f.itemList.map(i=>i&&i.title):[]).map(x=>String(x||'').toLowerCase()).join(' ');
+    return hay.includes(q) || (qd.length>=4 && (String(f.contact||'').replace(/\D/g,'').includes(qd) || String(f.recipPhone||'').replace(/\D/g,'').includes(qd)));
+  });
+  if(!list.length){ tb.innerHTML='<div class="empty" style="padding:56px 20px"><div class="empty-txt">'+(q?'Nothing found':'No entries')+'</div></div>'; return; }
+  const rows=list.map(f=>({f, d:_fuDoneDate(f)})).sort((a,b)=>(b.d?+b.d:-1)-(a.d?+a.d:-1));
+  const groups=[]; rows.forEach(r=>{ const k=r.d ? r.d.getFullYear()+'-'+r.d.getMonth() : 'none'; let g=groups[groups.length-1]; if(!g||g.k!==k){ g={k, label:r.d ? r.d.toLocaleDateString('en-MY',{month:'long',year:'numeric'}) : 'No date', rows:[]}; groups.push(g); } g.rows.push(r); });
+  const shown = q ? groups : groups.slice(0, _fuDoneMonths);
+  const line=({f,d})=>{
+    const items=(Array.isArray(f.itemList)&&f.itemList.length ? f.itemList.map(i=>i&&i.title).filter(Boolean).join(', ') : '') || String(f.items||'');
+    const tot=(parseFloat(f.amount)||0) + (f.fulfil==='pickup' ? 0 : (parseFloat(f.deliveryFee)||0));
+    return '<div class="fud-row" role="button" tabindex="0" onclick="openFUDP(\''+f.id+'\')" onkeydown="if(event.keyCode===13||event.keyCode===32){event.preventDefault();this.click()}">'
+      + '<span class="fud-d num">'+(d ? d.toLocaleDateString('en-MY',{weekday:'short',day:'numeric',month:'short'}) : '')+'</span>'
+      + '<span class="fud-b"><span class="fud-who"><span class="fud-nm">'+esc(f.name||'Customer')+'</span>'
+      +   (f.orderNo ? '<span class="fud-no num">'+esc(f.orderNo)+'</span>' : '')
+      +   (f.fulfil==='shipping' ? '<span class="fud-tag">Courier</span>' : f.fulfil==='pickup' ? '<span class="fud-tag">Pickup</span>' : '')
+      +   (f.payment!=='paid' ? '<span class="fud-pl">Pay later</span>' : '')
+      + '</span>'+(items ? '<span class="fud-it">'+esc(items)+'</span>' : '')+'</span>'
+      + '<span class="fud-amt num">'+(tot>0 ? 'RM '+tot.toFixed(2) : '')+'</span></div>';
+  };
+  tb.innerHTML = shown.map(g=>'<div class="fud-mo"><span>'+esc(g.label)+'</span><span class="num">'+g.rows.length+'</span></div>'+g.rows.map(line).join('')).join('')
+    + (!q && groups.length>shown.length ? '<div class="fud-more"><button type="button" class="btn btn-ghost" onclick="_fuDoneMonths+=2;renderFollowup()">Show older</button></div>' : '');
 }
 
 /* ─── Follow-up Detail Panel ─────────────────────────────────── */

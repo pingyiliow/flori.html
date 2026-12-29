@@ -1375,6 +1375,25 @@ s.was{color:var(--c-muted);font-weight:400;margin-right:4px}
 .fuw .orw-time .flag.late{color:var(--c-red)}
 .fuw .orw-time .flag.today{color:var(--color-accent)}
 .fuw-sub{margin-top:4px;font-size:13.5px;color:var(--c-muted)}
+.fud-search{display:flex;align-items:center;gap:10px;margin:4px 0 6px;padding:0 12px;height:42px;border:1px solid var(--c-border);border-radius:8px;background:var(--c-surface);color:var(--c-muted)}
+.fud-search:focus-within{border-color:var(--c-ink)}
+.fud-search input{flex:1;min-width:0;border:none;background:transparent;font:inherit;font-size:15px;color:var(--c-ink);outline:none;height:100%}
+.fud-mo{display:flex;justify-content:space-between;padding:22px 4px 8px;border-bottom:1px solid var(--c-ink);font-size:14px;font-weight:600;color:var(--c-ink)}
+.fud-mo .num{font-weight:400;color:var(--c-muted)}
+.fud-row{display:grid;grid-template-columns:110px minmax(0,1fr) 110px;gap:16px;align-items:baseline;padding:11px 4px;border-bottom:1px solid var(--c-border);cursor:pointer;transition:background-color .14s}
+.fud-row:hover{background:var(--c-surface)}
+.fud-row:focus-visible{outline:2px solid var(--c-ink);outline-offset:-2px}
+.fud-d{font-size:13px;color:var(--c-muted);white-space:nowrap}
+.fud-b{min-width:0}
+.fud-who{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.fud-nm{font-weight:600;font-size:15px;color:var(--c-ink)}
+.fud-no,.fud-tag{font-size:13px;color:var(--c-muted)}
+.fud-pl{font-size:12px;font-weight:600;color:#9a6b2f}
+.fud-it{display:block;font-size:13.5px;color:var(--c-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.fud-amt{text-align:right;font-size:14px;color:var(--c-ink);white-space:nowrap}
+.fud-more{text-align:center;padding:18px 0}
+@media(max-width:640px){.fud-row{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}.fud-d{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){.fud-row{transition:none}}
 .fuw-items{margin-top:8px;display:flex;align-items:center;gap:12px;font-size:15px}
 .fuw-amt{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
 .fuw-amt .orw-amt{padding-top:4px}
