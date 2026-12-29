@@ -16565,6 +16565,7 @@ function _recipeSetAsStd(){
   toast('✓ '+(des.length?'Design updated':'Standard saved')+' · '+des.concat(std).join(', '));
 }
 
+function _recipeGrpEl(prod){ return [...document.querySelectorAll('#recipe-rows .recipe-grp')].find(g=>g.dataset.prod===(prod||'')); }
 function _renderRecipeRow(f, idx) {
   const _g = _recipeMulti ? _recipeGrpEl(f.prod) : null;
   const rows = _g ? _g.querySelector('.recipe-grp-rows') : document.getElementById('recipe-rows');
