@@ -1686,7 +1686,7 @@ const I18N_ZH = {
   'New website order':'网站新订单','Receipt uploaded':'顾客上传了收据','Order form filled in':'顾客填好了表格','Open':'打开','Close':'关闭',
   'To do':'待处理','Waiting':'等顾客','Open draft':'打开草稿','Check payment':'核对付款','Drafts to finish':'未完成的草稿','Open draft in Shopify':'到 Shopify 打开草稿',
   'It is not an order yet.':'还不是订单。','Open the draft in Shopify':'在 Shopify 打开草稿','Check it, then press Create order':'检查后按 Create order','Later':'稍后',
-  'Nothing to do now':'现在没有要处理的','Show older':'显示更早的','No date':'没有日期','No one to wait for':'没有在等的顾客','Pay later':'稍后付款','Send to Shopify':'送去 Shopify',
+  'Nothing to do now':'现在没有要处理的','Show older':'显示更早的','Show less':'收起','No date':'没有日期','No one to wait for':'没有在等的顾客','Pay later':'稍后付款','Send to Shopify':'送去 Shopify',
   'Courier':'快递','To pack':'待包装','Packed':'已包装','Shipped':'已寄出','Pack today':'今天要寄','Mark shipped':'标记已寄出',
   'Tracking number':'快递单号','Email the customer':'Email 通知顾客','Open WhatsApp with the message':'打开 WhatsApp 讯息','Packed, waiting for pickup':'已包装，等快递来收',
   // Header / nav
@@ -17412,7 +17412,8 @@ function _renderDPInner(order, localOrder) {
       <button onclick="closeDP();openRecipe('${localOrder.id}')" style="font-size:11px;color:var(--c-sage);text-decoration:underline;background:none;border:none;cursor:pointer">${_ownRecipe?di('edit',11)+' Edit recipe':di('leaf',11)+(recipe.length?' Adjust for this order':' Add recipe')}</button>
     </div>
     ${recipe.length ? (_recipeIsStd?`<div style="font-size:10.5px;color:var(--c-muted);margin-bottom:5px">Standard recipe · not customised for this order yet</div>`:'')
-      + recipe.map(f=>`<div style="font-size:12px;padding:4px 0;border-bottom:1px solid var(--c-border);display:flex;gap:8px"><span style="color:var(--c-muted);display:inline-flex">${di('leaf',13)}</span><span><strong>${f.qty}</strong> ${esc(f.unit)} ${esc(f.name)}</span></div>`).join('')
+      + '<div class="dp-rcp'+(recipe.length>5?' is-short':'')+'">' + recipe.map((f,i)=>`<div class="dp-rcp-row${i>=5?' dp-rcp-more':''}" style="font-size:12px;padding:4px 0;border-bottom:1px solid var(--c-border);display:flex;gap:8px"><span style="color:var(--c-muted);display:inline-flex">${di('leaf',13)}</span><span><strong>${f.qty}</strong> ${esc(f.unit)} ${esc(f.name)}</span></div>`).join('') + '</div>'
+      + (recipe.length>5 ? `<button type="button" class="dp-rcp-tgl" aria-expanded="false" onclick="const w=this.previousElementSibling, sh=w.classList.toggle('is-short'); this.setAttribute('aria-expanded', String(!sh)); this.textContent = sh ? this.dataset.more : this.dataset.less" data-more="Show all ${recipe.length}" data-less="Show less">Show all ${recipe.length}</button>` : '')
       : `<div style="font-size:12px;color:var(--c-muted);font-style:italic;font-family:var(--f-head)">No recipe added yet.</div>`
     }
   </div>`;

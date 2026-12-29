@@ -1997,3 +1997,7 @@ a.drvd-btn{text-decoration:none}
 /* Number fields (prices, quantities): typed, no up/down spinner arrows. */
 input[type=number]{-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+
+.dp-rcp.is-short .dp-rcp-more{display:none!important}
+.dp-rcp-tgl{margin-top:6px;padding:4px 0;border:0;background:none;color:var(--c-sage);text-decoration:underline;text-underline-offset:3px;font-size:12px;cursor:pointer}
+.dp-rcp-tgl:focus-visible{outline:2px solid var(--c-sage);outline-offset:2px}
