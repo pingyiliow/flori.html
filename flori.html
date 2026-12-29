@@ -10265,9 +10265,10 @@ function _fuRenderDone(tb, list){
   if(!list.length){ tb.innerHTML='<div class="empty" style="padding:56px 20px"><div class="empty-txt">'+(q?'Nothing found':'No entries')+'</div></div>'; return; }
   const rows=list.map(f=>({f, d:_fuDoneDate(f)})).sort((a,b)=>(b.d?+b.d:-1)-(a.d?+a.d:-1));
   const groups=[]; rows.forEach(r=>{ const k=r.d ? r.d.getFullYear()+'-'+r.d.getMonth() : 'none'; let g=groups[groups.length-1]; if(!g||g.k!==k){ g={k, label:r.d ? r.d.toLocaleDateString('en-MY',{month:'long',year:'numeric'}) : 'No date', rows:[]}; groups.push(g); } g.rows.push(r); });
-  const shown = q ? groups : groups.slice(0, _fuDoneMonths);
+  // Future months (pre-orders) always show; past months: this one and last, then Show older adds two.
+  const nowK=new Date(); let past=0; const shown = q ? groups : groups.filter(g=>{ const [y,m]=g.k.split('-').map(Number); const fut = g.k!=='none' && (y>nowK.getFullYear() || (y===nowK.getFullYear() && m>nowK.getMonth())); if(fut) return true; return ++past <= _fuDoneMonths; });
   const line=({f,d})=>{
-    const items=(Array.isArray(f.itemList)&&f.itemList.length ? f.itemList.map(i=>i&&i.title).filter(Boolean).join(', ') : '') || String(f.items||'');
+    const items=(Array.isArray(f.itemList)&&f.itemList.length ? f.itemList.map(i=>i&&i.title).filter(Boolean).join(', ') : '') || String(f.items||'').split(/\s*\n+\s*/).filter(Boolean).join(', ');
     const tot=(parseFloat(f.amount)||0) + (f.fulfil==='pickup' ? 0 : (parseFloat(f.deliveryFee)||0));
     return '<div class="fud-row" role="button" tabindex="0" onclick="openFUDP(\''+f.id+'\')" onkeydown="if(event.keyCode===13||event.keyCode===32){event.preventDefault();this.click()}">'
       + '<span class="fud-d num">'+(d ? d.toLocaleDateString('en-MY',{weekday:'short',day:'numeric',month:'short'}) : '')+'</span>'
