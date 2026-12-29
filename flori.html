@@ -789,7 +789,7 @@
       <div class="osec" style="margin:18px 0 8px">Materials used</div>
       <div id="rbom-comps"></div>
       <div class="ff" style="position:relative;margin-top:10px">
-        <input id="rbom-mat-search" type="text" placeholder="+ Add a material from stock…" autocomplete="off" oninput="rbomMatSearch(this.value)">
+        <input id="rbom-mat-search" type="text" placeholder="+ Add a material from stock…" autocomplete="off" oninput="rbomMatSearch(this.value)" onfocus="rbomMatSearch(this.value,1)" onclick="rbomMatSearch(this.value,1)">
         <div id="rbom-mat-results" class="rcp-sug" style="display:none"></div>
       </div>
       <div class="btn-row" style="margin-top:16px">
@@ -1685,7 +1685,7 @@ const I18N_ZH = {
   'New website order':'网站新订单','Receipt uploaded':'顾客上传了收据','Order form filled in':'顾客填好了表格','Open':'打开','Close':'关闭',
   'To do':'待处理','Waiting':'等顾客','Open draft':'打开草稿','Check payment':'核对付款','Drafts to finish':'未完成的草稿','Open draft in Shopify':'到 Shopify 打开草稿',
   'It is not an order yet.':'还不是订单。','Open the draft in Shopify':'在 Shopify 打开草稿','Check it, then press Create order':'检查后按 Create order','Later':'稍后',
-  'Nothing to do now':'现在没有要处理的','Show older':'显示更早的','No date':'没有日期','No one to wait for':'没有在等的顾客','Pay later':'稍后付款','Send to Shopify':'送去 Shopify',
+  'Nothing to do now':'现在没有要处理的','Show older':'显示更早的', 'No materials in stock yet':'库存还没有材料','No date':'没有日期','No one to wait for':'没有在等的顾客','Pay later':'稍后付款','Send to Shopify':'送去 Shopify',
   'Courier':'快递','To pack':'待包装','Packed':'已包装','Shipped':'已寄出','Pack today':'今天要寄','Mark shipped':'标记已寄出',
   'Tracking number':'快递单号','Email the customer':'Email 通知顾客','Open WhatsApp with the message':'打开 WhatsApp 讯息','Packed, waiting for pickup':'已包装，等快递来收',
   // Header / nav
@@ -3388,10 +3388,11 @@ function rbomQty(i,d){ const c=_recEdit.components[i]; if(!c) return; const q=+(
 // Typed quantity: part stems allowed (0.3 = a third of a stem), comma or dot.
 function rbomSetQty(i,v){ const c=_recEdit && _recEdit.components[i]; if(!c) return; const q=parseFloat(String(v||'').replace(',','.')); if(q>0) c.qty=Math.round(q*100)/100; _rbomRenderComps(); }
 function rbomRemove(i){ _recEdit.components.splice(i,1); _rbomRenderComps(); }
-function rbomMatSearch(q){
+function rbomMatSearch(q,browse){
   const box=document.getElementById('rbom-mat-results'); if(!box) return;
   const raw=String(q||'').trim(); q=raw.toLowerCase();
-  if(!q){ box.style.display='none'; box.innerHTML=''; return; }
+  box.classList.toggle('rcp-sug-tall', !q);
+  if(!q){ if(browse) _rbomMatBrowse(box); else { box.style.display='none'; box.innerHTML=''; } return; }
   const shopTag=' <span style="font-size:8px;font-weight:700;color:#1B4F9C;border:1px solid #B9D4F5;border-radius:3px;padding:0 4px;vertical-align:1px">Shopify</span>';
   // A material with colours is listed once per colour, so a design takes the exact one it uses.
   const man=[];
@@ -3414,6 +3415,27 @@ function rbomMatSearch(q){
   _rbomMatResults=rows;
   const addRow='<div class="rcp-sug-row" onmousedown="rbomAddUntracked()" style="color:var(--c-burg);font-weight:600">+ '+(LANG==='zh'?'新建未入库材料':'Add')+' "'+esc(raw)+'"'+(LANG==='zh'?'':' · not-tracked material')+'</div>';
   box.innerHTML = (rows.length ? rows.map((r,k)=>'<div class="rcp-sug-row" onmousedown="rbomMatPick('+k+')">'+esc(r.name)+(r.shop?shopTag:'')+' <span style="color:var(--c-muted);float:right">'+r.qty+(r.shop?'':' '+esc(r.unit))+'</span></div>').join('') : '') + addRow;
+  box.style.display='';
+}
+// Empty search box: list every stock material by category, so staff can browse instead of guessing names.
+function _rbomMatBrowse(box){
+  const inv=(typeof INVENTORY!=='undefined'?INVENTORY:[]), cats=(typeof INV_CATS!=='undefined'?INV_CATS:[]);
+  const order=cats.map(c=>c.key), groups={};
+  inv.forEach(i=>{ const k=order.includes(i.cat)?i.cat:'_other'; (groups[k]=groups[k]||[]).push(i); });
+  const rows=[]; let html='';
+  order.concat(['_other']).forEach(k=>{
+    const list=(groups[k]||[]).slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
+    if(!list.length) return;
+    const cat=cats.find(c=>c.key===k);
+    html+='<div class="rcp-sug-hd">'+esc(cat?cat.label:'Other')+'</div>';
+    list.forEach(i=>{
+      const nm=String(i.name||'');
+      const items=itemHasSizes(i) ? itemSizes(i).map(sz=>({shop:false,id:i.id,sid:sz.id,name:nm+' · '+(sz.label||''),qty:parseInt(sz.qty,10)||0,unit:i.unit||''})) : [{shop:false,id:i.id,name:nm,qty:i.qty||0,unit:i.unit||''}];
+      items.forEach(r=>{ const k2=rows.length; rows.push(r); html+='<div class="rcp-sug-row" onmousedown="rbomMatPick('+k2+')">'+esc(r.name)+' <span style="color:var(--c-muted);float:right">'+(i.untracked?'':r.qty+' '+esc(r.unit))+'</span></div>'; });
+    });
+  });
+  _rbomMatResults=rows;
+  box.innerHTML=html||'<div class="rcp-sug-row" style="cursor:default;color:var(--c-muted)">No materials in stock yet</div>';
   box.style.display='';
 }
 // Create a NOT-TRACKED material on the fly from the design editor (name only — no stock count),
