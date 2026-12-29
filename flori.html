@@ -17422,8 +17422,11 @@ function _renderDPInner(order, localOrder) {
   const _shown = [_cardMsg, _flowerIns, _remark, _fuLink && _fuLink.remarks]
     .concat(_fuItems.map(it=>it.cardMsg), _fuItems.map(it=>it.flowerNote), (liSrc.lineItems||[]).map(li=>li && li.note))
     .map(x=>String(x||'').replace(/\s+/g,' ').trim()).filter(x=>x.length>2);
-  const _noteDup = !!note && String(note).split(/\n\s*\n/).map(p=>p.replace(/^(Card|Flowers|Remarks)\s*:\s*/i,'').replace(/\s+/g,' ').trim()).filter(Boolean)
-    .every(p=>_shown.some(t=>p.includes(t)));
+  const _noteDup = !!note && (()=>{ let rest=' '+String(note).replace(/\s+/g,' ')+' ';
+    _shown.sort((x,y)=>y.length-x.length).forEach(t=>{ rest=rest.split(t).join(' '); });
+    (liSrc.lineItems||[]).forEach(li=>{ const tt=String((li&&li.title)||'').trim(); if(tt) rest=rest.split(tt).join(' '); });
+    rest=rest.replace(/\b(Card|Flowers|Remarks)\s*:/gi,' ');
+    return !rest.replace(/[\s:：,，.。;；\-–—]/g,''); })();
   if (note && !_noteDup) {
     html += `<div class="dp-card">
       <div class="dp-section-ttl">Order note</div>
