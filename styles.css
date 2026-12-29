@@ -2001,3 +2001,25 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .dp-rcp.is-short .dp-rcp-more{display:none!important}
 .dp-rcp-tgl{margin-top:6px;padding:4px 0;border:0;background:none;color:var(--c-sage);text-decoration:underline;text-underline-offset:3px;font-size:12px;cursor:pointer}
 .dp-rcp-tgl:focus-visible{outline:2px solid var(--c-sage);outline-offset:2px}
+
+/* p327 order panel: when + money in the header, designer/priority as pills */
+.dp-when-big{font-size:15px;font-weight:600;color:var(--c-ink);margin-top:8px}
+.dp-sub2{font-size:12.5px;color:var(--c-muted);margin-top:3px}
+.dp-sub2 .dp-due{color:var(--color-warn);font-weight:600}
+.dp-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.dp-pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--color-rule);background:var(--color-card);padding:0 4px 0 10px;min-height:34px;font-size:12.5px;color:var(--c-ink);cursor:pointer}
+.dp-pill span{color:var(--c-muted)}
+.dp-pill select{border:0;background:transparent;font-size:13px;color:var(--c-ink);padding:6px 4px;cursor:pointer;max-width:150px}
+.dp-pill select:focus-visible{outline:2px solid var(--color-accent);outline-offset:1px}
+.dp-pill.hot{border-color:var(--color-warn)}
+.dp-pill.hot select{color:var(--color-warn);font-weight:600}
+.dp-rcp-box{margin-top:12px;background:var(--color-paper-2,#F6F3EC);padding:10px 12px}
+.dp-rcp-ttl{font-size:13px;font-weight:600;color:var(--c-ink)}
+.dp-pay-more{margin-top:10px;border-top:1px solid var(--color-rule)}
+.dp-pay-more>summary{list-style:none;display:flex;align-items:center;gap:6px;padding:10px 0 2px;font-size:13px;color:var(--c-sage);cursor:pointer}
+.dp-pay-more>summary::-webkit-details-marker{display:none}
+.dp-pay-more>summary small{color:var(--c-muted);font-size:12px}
+.dp-pay-more>summary svg{margin-left:auto;transition:transform .15s}
+.dp-pay-more[open]>summary svg{transform:rotate(180deg)}
+.dp-pay-more>summary:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.dp-pay-more>summary svg{transition:none}}
