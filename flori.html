@@ -6534,7 +6534,7 @@ function _recipeUnitPrice(f){
   const n=p ? parseFloat(p.sell) : NaN; return isNaN(n) ? null : n;
 }
 function _fpNames(i){ return [String(i.name||'')].concat(String(i.notes||'').split(/[,，、;；\n]/)).map(w=>w.trim().toLowerCase()).filter(Boolean); }
-function _recipeAmt(f){ if(!f || f.removed) return null; const u=_recipeUnitPrice(f); return u==null ? null : Math.round(u*(parseFloat(f.qty)||0)*100)/100; }
+function _recipeAmt(f){ if(!f || f.removed) return null; const t=parseFloat(f.amt); if(!isNaN(t)) return Math.round(t*100)/100; const u=_recipeUnitPrice(f); return u==null ? null : Math.round(u*(parseFloat(f.qty)||0)*100)/100; }
 const _rmAmt = n => 'RM '+(Math.round((+n||0)*100)/100).toFixed(2);
 function _recipePriceSum(){
   const el=document.getElementById('recipe-price'); if(!el) return;
@@ -6542,9 +6542,14 @@ function _recipePriceSum(){
   document.querySelectorAll('#recipe-rows .recipe-row').forEach(r=>{
     const pr=r.querySelector('.recipe-pr'), name=String(r.querySelector('.recipe-flower-name')?.value||'').trim();
     const q=parseFloat(r.querySelector('.recipe-qty')?.value)||0, d=r.dataset;
-    const u=(name && !r.classList.contains('is-removed')) ? _recipeUnitPrice({ name, mid:(d.mid && d.kind!=='shop') ? d.mid : null, sid:d.sid, kind:d.kind }) : null;
-    if (pr){ if(u==null){ pr.hidden=true; pr.textContent=''; } else { pr.hidden=false; pr.textContent=_rmAmt(u)+' × '+(Math.round(q*100)/100)+' = '+_rmAmt(u*q); } }
-    if (u!=null){ tot+=u*q; any=true; const g=r.closest('.recipe-grp'); if(g) gt.set(g, (gt.get(g)||0)+u*q); }
+    const live=name && !r.classList.contains('is-removed');
+    const u=live ? _recipeUnitPrice({ name, mid:(d.mid && d.kind!=='shop') ? d.mid : null, sid:d.sid, kind:d.kind }) : null;
+    // a price typed on the row wins over the price list (half a bunch, one small hydrangea…)
+    const ai=r.querySelector('.recipe-amt-in'), typed=ai ? parseFloat(ai.value) : NaN;
+    const amt=!live ? null : (!isNaN(typed) ? typed : (u!=null ? u*q : null));
+    if (ai) ai.placeholder = u!=null ? (Math.round(u*q*100)/100).toFixed(2) : '–';
+    if (pr){ if(u==null || !isNaN(typed)){ pr.hidden=true; pr.textContent=''; } else { pr.hidden=false; pr.textContent=(Math.round(u*100)/100).toFixed(2)+' × '+(Math.round(q*100)/100); } }
+    if (amt!=null){ tot+=amt; any=true; const g=r.closest('.recipe-grp'); if(g) gt.set(g, (gt.get(g)||0)+amt); }
   });
   document.querySelectorAll('#recipe-rows .recipe-grp').forEach(g=>{ const t=g.querySelector('.recipe-grp-tot'); if(t) t.textContent = gt.has(g) ? _rmAmt(gt.get(g)) : ''; });
   el.hidden=!any; el.innerHTML = any ? '<span>Flowers total</span><span>'+_rmAmt(tot)+'</span>' : '';
@@ -16675,7 +16680,7 @@ function _recipeSetAsStd(){
     r.components = keep.concat(comps);
   });
   if (des.length){ saveRecipes(); if (typeof renderRecipes==='function') renderRecipes(); }
-  std.forEach(p=>{ FLOWER_STD[_fstdKey(p)] = { name:p, flowers:by.get(p).map(f=>{ const x=Object.assign({}, f); delete x.prod; delete x.design; delete x.dkey; delete x.base; delete x.dqty; delete x.ded; return x; }), updatedAt:new Date().toISOString(), by:(currentUserName||'') }; saveFlowerStd(_fstdKey(p)); });
+  std.forEach(p=>{ FLOWER_STD[_fstdKey(p)] = { name:p, flowers:by.get(p).map(f=>{ const x=Object.assign({}, f); delete x.prod; delete x.design; delete x.dkey; delete x.base; delete x.dqty; delete x.ded; delete x.amt; return x; }), updatedAt:new Date().toISOString(), by:(currentUserName||'') }; saveFlowerStd(_fstdKey(p)); });
   _recipeFromStd=false; _renderRecipeStdBanner(o);
   toast('✓ '+(des.length?'Design updated':'Standard saved')+' · '+des.concat(std).join(', '));
 }
@@ -16703,7 +16708,7 @@ function _renderRecipeRow(f, idx) {
       <input class="recipe-flower-name" autocomplete="off" style="width:100%" placeholder="e.g. Red Rose, Baby's Breath" value="${esc(f.name||'')}"${f.design?' readonly':''} oninput="updateRecipeRow(${idx},'name',this.value);_recipeMatPick(this);_recipeMatSearch(this)" onfocus="_recipeMatSearch(this)" onblur="setTimeout(()=>_recipeMatHide(this),180)">
       <div class="rcp-sug" style="display:none"></div>
       <span class="recipe-stk" style="font-size:10.5px;color:var(--c-sage);padding-left:2px;${_lbl?'':'display:none'}">${_lbl}</span>
-      <span class="recipe-pr" hidden></span>
+      <span class="recipe-pl"><label class="recipe-amt">RM <input class="recipe-amt-in" type="number" min="0" step="0.01" inputmode="decimal" value="${(f.amt!=null && f.amt!=='') ? f.amt : ''}" aria-label="Price for this row" oninput="_recipeSum()"></label><span class="recipe-pr" hidden></span></span>
       <div class="recipe-szs"></div>
     </div>
     <span class="recipe-tag"></span>
@@ -16852,6 +16857,7 @@ function _recipeMatChoose(k){
 // A recipe row's link to stock: { mid } for a stock item, plus { kind:'shop', pid, vid } for Shopify.
 function _recipeRowLink(row, base){
   const d = row.dataset, out = Object.assign({}, base);
+  { const a=parseFloat(row.querySelector('.recipe-amt-in')?.value); if(!isNaN(a)) out.amt=Math.round(a*100)/100; }
   if (d.prod) out.prod = d.prod;
   if (d.design){ out.design = true; out.dkey = d.dkey; out.base = parseFloat(d.base)||0; out.dqty = parseFloat(d.dqty)||0; if (row.classList.contains('is-removed')) out.removed = true; }
   if (d.mid) out.mid = d.mid;
