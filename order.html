@@ -224,6 +224,7 @@ button.link{padding:0}
 .live{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;line-height:1.45;color:var(--color-ink-2)}
 .trk{margin-top:8px;font-size:14px;line-height:1.7}
 .trk span{color:var(--color-ink-2)}
+.trk-v{font-weight:700}
 .trk-a{font-weight:700;color:var(--color-accent);text-decoration:underline;text-underline-offset:3px}
 .trk-a:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}
 .lead{margin-top:10px;font-size:16px;line-height:1.55;color:var(--color-ink-2)}
@@ -489,7 +490,7 @@ button.link{padding:0}
     if (view==='done') {
       // Tracking: one link from payment to the door (staff steps in BloomFlow drive it).
       const tr = D.track || {}, sh = D.fulfil==='shipping' || !!tr.ship, pk = !sh && D.fulfil==='pickup', to = !pk ? String(D.recipName||'').trim() : '';
-      const trkHtml = tr.trk ? '<div class="trk">'+(tr.carrier ? '<div><span>'+t('carL')+'</span> <b>'+esc(tr.carrier)+'</b></div>' : '')
+      const trkHtml = tr.trk ? '<div class="trk">'+(tr.carrier ? '<div><span>'+t('carL')+'</span> <strong class="trk-v">'+esc(tr.carrier)+'</strong></div>' : '')
         + '<div><span>'+t('trkL')+'</span> <a class="num trk-a" href="https://gdexpress.com/tracking/?consignmentno='+encodeURIComponent(tr.trk)+'" target="_blank" rel="noopener">'+esc(tr.trk)+'</a> <button class="copy" type="button" data-copy="'+esc(tr.trk)+'">'+t('copy')+'</button></div></div>' : '';
       const steps = sh ? [
         { l: D.paid && !D.orderNo ? t('paidRecv') : t('stConf'), done: true, at: tr.confirmedAt },
