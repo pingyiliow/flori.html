@@ -146,14 +146,16 @@ function formPublic(row) {
 async function orderTrack(row) {
   const n = String(row.order_no || '').replace(/\D/g, '');
   if (!n) return null;
-  const { ok, j } = await svc('orders?name=in.(' + encodeURIComponent('"#' + n + '","' + n + '"') + ')&select=type,fulfilled,fulfilled_at,delivered_at,otw_at,ready,ready_at,designer,proof_photo,proof_photos,created_at,delivered_by&limit=1');
+  const { ok, j } = await svc('orders?name=in.(' + encodeURIComponent('"#' + n + '","' + n + '"') + ')&select=type,fulfilled,fulfilled_at,delivered_at,otw_at,ready,ready_at,designer,proof_photo,proof_photos,created_at,delivered_by,due_date,due_time&limit=1');
   const o = ok && Array.isArray(j) && j[0];
   if (!o) return null;
   let pp = o.proof_photos; if (typeof pp === 'string') { try { pp = JSON.parse(pp); } catch (_) { pp = null; } }
   const photos = (Array.isArray(pp) && pp.length ? pp : (o.proof_photo ? [o.proof_photo] : [])).filter(u => /^https:\/\//.test(String(u))).slice(0, 4);
   // A courier order: delivered_by holds "GDEX <tracking no.>" (never a staff name there).
   const db = String(o.delivered_by || ''), trk = /^GDEX\s+\S+/.test(db) ? db.replace(/^GDEX\s+/, '').slice(0, 40) : null;
-  return { trk, pickup: o.type === 'pickup', confirmedAt: o.created_at || null, prep: !!(o.designer || o.ready || o.otw_at || o.fulfilled),
+  // Courier by the order itself (staff can turn a delivery request into a courier order).
+  const ship = !!trk || /邮寄|快递|寄送|shipping|courier|postage|poslaju|gdex/i.test(String(o.due_time || '') + ' ' + String(o.due_date || ''));
+  return { trk, ship, pickup: o.type === 'pickup', confirmedAt: o.created_at || null, prep: !!(o.designer || o.ready || o.otw_at || o.fulfilled),
     ready: !!o.ready, readyAt: o.ready_at || null, otwAt: o.otw_at || null, done: !!o.fulfilled, doneAt: o.delivered_at || o.fulfilled_at || null, photos };
 }
 // Tell the staff app something changed (same broadcast channel the app uses).

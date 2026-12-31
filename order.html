@@ -357,7 +357,7 @@ button.link{padding:0}
   };
   const fmtDate = d => { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d||''))) return d||''; try { return new Date(d+'T00:00:00').toLocaleDateString(lang==='zh'?'zh-CN':'en-GB', { weekday:'short', day:'numeric', month:'short', year:'numeric' }); } catch(_) { return d; } };
   const row = (k, v) => v ? '<div class="r"><span>'+k+'</span><b>'+esc(v)+'</b></div>' : '';
-  const detailsHtml = () => { const pk = D.fulfil==='pickup', sh = D.fulfil==='shipping';
+  const detailsHtml = () => { const sh = D.fulfil==='shipping' || !!(D.track && D.track.ship), pk = !sh && D.fulfil==='pickup';
     return (sh ? row(t('ship'), t('shipL')) : row(pk?t('pdate'):t('ddate'), [fmtDate(D.dueDate), D.dueTime].filter(Boolean).join(', '))) + row(t('name'), D.name) + row(t('phone'), D.contact)
       + (pk ? '' : row(t('rname'), [D.recipName, D.recipPhone].filter(Boolean).join(', ')) + row(t('companyRo'), D.recipCompany) + row(t('addr'), D.addr) + row(t('instr'), D.deliveryInstr))
       + row(t('card'), D.noCard ? t('noCard') : D.cardMsg); };
@@ -403,8 +403,8 @@ button.link{padding:0}
   const chev = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
   const nextIc = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
   // When and to whom, in two short lines under the flowers.
-  const whoHtml = () => { const pk = D.fulfil==='pickup';
-    const when = D.fulfil==='shipping' ? t('shipL') : [pk ? t('pick') : t('deliv'), fmtDate(D.dueDate), D.dueTime].filter(Boolean).join(', ');
+  const whoHtml = () => { const shp = D.fulfil==='shipping' || !!(D.track && D.track.ship), pk = !shp && D.fulfil==='pickup';
+    const when = shp ? t('shipL') : [pk ? t('pick') : t('deliv'), fmtDate(D.dueDate), D.dueTime].filter(Boolean).join(', ');
     return '<div class="who"><b>'+esc(when)+'</b>'+(!pk && D.recipName ? '<br>'+esc(t('to')+' '+D.recipName) : '')+'</div>'; };
   // The order as one card: flowers, fee, total, when and who; everything else folds away.
   const orderCard = (withTotal, tag, extra) => '<div class="card">'+(D.items||[]).map(itemRow).join('')+feeRow()
@@ -486,7 +486,7 @@ button.link{padding:0}
     if (D.state==='locked') view = 'done';
     if (view==='done') {
       // Tracking: one link from payment to the door (staff steps in BloomFlow drive it).
-      const tr = D.track || {}, pk = D.fulfil==='pickup', sh = D.fulfil==='shipping', to = !pk ? String(D.recipName||'').trim() : '';
+      const tr = D.track || {}, sh = D.fulfil==='shipping' || !!tr.ship, pk = !sh && D.fulfil==='pickup', to = !pk ? String(D.recipName||'').trim() : '';
       const trkHtml = tr.trk ? '<div class="trk"><span>'+t('trkL')+'</span> <b class="num">'+esc(tr.trk)+'</b> <button class="copy" type="button" data-copy="'+esc(tr.trk)+'">'+t('copy')+'</button></div>' : '';
       const steps = sh ? [
         { l: D.paid && !D.orderNo ? t('paidRecv') : t('stConf'), done: true, at: tr.confirmedAt },
