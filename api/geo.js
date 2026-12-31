@@ -155,7 +155,7 @@ async function orderTrack(row) {
   const db = String(o.delivered_by || ''), trk = /^GDEX\s+\S+/.test(db) ? db.replace(/^GDEX\s+/, '').slice(0, 40) : null;
   // Courier by the order itself (staff can turn a delivery request into a courier order).
   const ship = !!trk || /邮寄|快递|寄送|shipping|courier|postage|poslaju|gdex/i.test(String(o.due_time || '') + ' ' + String(o.due_date || ''));
-  return { trk, ship, pickup: o.type === 'pickup', confirmedAt: o.created_at || null, prep: !!(o.designer || o.ready || o.otw_at || o.fulfilled),
+  return { trk, carrier: trk ? 'GDEX' : null, ship, pickup: o.type === 'pickup', confirmedAt: o.created_at || null, prep: !!(o.designer || o.ready || o.otw_at || o.fulfilled),
     ready: !!o.ready, readyAt: o.ready_at || null, otwAt: o.otw_at || null, done: !!o.fulfilled, doneAt: o.delivered_at || o.fulfilled_at || null, photos };
 }
 // Tell the staff app something changed (same broadcast channel the app uses).
